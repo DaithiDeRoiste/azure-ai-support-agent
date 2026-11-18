@@ -3,6 +3,8 @@ param(
     [string]$File = (Join-Path $PSScriptRoot "..\sample-tickets\tickets.json")
 )
 
+function Match($actual, $expected) { ($null -eq $expected) -or ($actual -eq $expected) }
+
 $tickets = Get-Content $File -Raw | ConvertFrom-Json
 
 $rows = foreach ($t in $tickets) {
@@ -13,28 +15,29 @@ $rows = foreach ($t in $tickets) {
         description     = $t.description
     } | ConvertTo-Json
 
+    $from = $t.requester_email.Split("@")[0]
     try {
         $r  = Invoke-RestMethod -Method Post -Uri $Url -ContentType "application/json" -Body $body
         $tr = $r.triage
+        $ar = $r.action_result
         [pscustomobject]@{
-            Id     = $t.id
-            Cat    = $tr.category
-            Urg    = $tr.urgency
-            Action = $tr.recommended_action
-            Conf   = $tr.confidence
-            Src    = $tr.source
-            CatOK  = ($tr.category -eq $t.expected_category)
-            UrgOK  = ($tr.urgency -eq $t.expected_urgency)
-            ActOK  = ($tr.recommended_action -eq $t.expected_action)
+            Id       = $t.id
+            From     = $from
+            Cat      = $tr.category
+            Urg      = $tr.urgency
+            Triage   = $tr.recommended_action
+            Exec     = $ar.executed_action
+            Status   = $ar.status
+            TriageOK = ((Match $tr.category $t.expected_category) -and (Match $tr.urgency $t.expected_urgency) -and (Match $tr.recommended_action $t.expected_action))
+            RouteOK  = ((Match $ar.executed_action $t.expected_executed) -and (Match $ar.status $t.expected_status))
         }
     }
     catch {
-        [pscustomobject]@{ Id = $t.id; Cat = "ERROR"; Urg = ""; Action = $_.Exception.Message; Conf = 0; Src = ""; CatOK = $false; UrgOK = $false; ActOK = $false }
+        [pscustomobject]@{ Id = $t.id; From = $from; Cat = "ERROR"; Urg = ""; Triage = $_.Exception.Message; Exec = ""; Status = ""; TriageOK = $false; RouteOK = $false }
     }
 }
 
 $rows | Format-Table -AutoSize
 
 $n = @($rows).Count
-"Category: {0}/{1}   Urgency: {2}/{1}   Action: {3}/{1}" -f `
-    @($rows | Where-Object CatOK).Count, $n, @($rows | Where-Object UrgOK).Count, @($rows | Where-Object ActOK).Count
+"Triage matches: {0}/{1}   Router matches: {2}/{1}" -f @($rows | Where-Object TriageOK).Count, $n, @($rows | Where-Object RouteOK).Count

@@ -9,6 +9,7 @@ import requests
 from azure.identity import DefaultAzureCredential
 from azure.keyvault.secrets import SecretClient
 
+from action_router import route_action
 from triage import triage_ticket
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
@@ -51,12 +52,15 @@ def ingest_ticket(req: func.HttpRequest) -> func.HttpResponse:
         return _json({"ticket_id": ticket_id, "error": f"Triage failed: {type(e).__name__}"}, 502)
 
     logging.info("Ticket %s triaged: %s %s %s", ticket_id, triage["category"], triage["urgency"], triage["recommended_action"])
+    action_result = route_action(payload["requester_email"].strip(), triage)
+    logging.info("Ticket %s action: %s %s", ticket_id, action_result["executed_action"], action_result["status"])
     return _json(
         {
             "ticket_id": ticket_id,
             "received_at": received_at,
             "requester_email": payload["requester_email"].strip(),
             "triage": triage,
+            "action_result": action_result,
         }
     )
 

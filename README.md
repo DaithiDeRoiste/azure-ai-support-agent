@@ -51,7 +51,7 @@ A scaled-down, architecturally real version of an AI-driven IT support platform,
 |---|---|---|
 | 1 | Foundation: resource group, Key Vault, Function App, Managed Identity, Graph permissions, auth-chain smoke test | Done |
 | 2 | Ticket ingest and Azure OpenAI triage (10-ticket test set, content-filter handling, guardrails) | Done |
-| 3 | Action router and Graph integration | Planned |
+| 3 | Action router and Graph integration (safety rules, real Graph lookups, mocked resets, 12-ticket test set) | Done |
 | 4 | Audit trail, error handling, retries | Planned |
 | 5 | Dashboard | Planned |
 | 6 | Polish, documentation, cost breakdown, demo | Planned |
@@ -60,6 +60,7 @@ A scaled-down, architecturally real version of an AI-driven IT support platform,
 
 - [Week 1: Foundation and Architecture](docs/week-01.md): what was built, access model, decisions, and gotchas
 - [Week 2: Ticket Ingest and Azure OpenAI Triage](docs/week-02.md): model choice, security findings, test results
+- [Week 3: Action Router and Graph Integration](docs/week-03.md): router rules, design decisions, test results
 
 ## Repository layout
 
@@ -71,7 +72,7 @@ azure-ai-support-agent/
 └── functions/          # Azure Functions app (Python)
 ```
 
-Planned additions: `decisions.md`, `architecture/`, `dashboard/`, `sample-tickets/`, `scripts/`.
+Also in the repo: `sample-tickets/` (12-ticket test set) and `scripts/` (test runner). Planned additions: `decisions.md`, `architecture/`, `dashboard/`.
 
 ## Author
 
