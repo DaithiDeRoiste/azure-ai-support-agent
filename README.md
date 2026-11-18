@@ -52,7 +52,7 @@ A scaled-down, architecturally real version of an AI-driven IT support platform,
 | 1 | Foundation: resource group, Key Vault, Function App, Managed Identity, Graph permissions, auth-chain smoke test | Done |
 | 2 | Ticket ingest and Azure OpenAI triage (10-ticket test set, content-filter handling, guardrails) | Done |
 | 3 | Action router and Graph integration (safety rules, real Graph lookups, mocked resets, 12-ticket test set) | Done |
-| 4 | Audit trail, error handling, retries | Planned |
+| 4 | Audit trail in Table Storage, retries, failure handling | Done |
 | 5 | Dashboard | Planned |
 | 6 | Polish, documentation, cost breakdown, demo | Planned |
 
@@ -61,6 +61,7 @@ A scaled-down, architecturally real version of an AI-driven IT support platform,
 - [Week 1: Foundation and Architecture](docs/week-01.md): what was built, access model, decisions, and gotchas
 - [Week 2: Ticket Ingest and Azure OpenAI Triage](docs/week-02.md): model choice, security findings, test results
 - [Week 3: Action Router and Graph Integration](docs/week-03.md): router rules, design decisions, test results
+- [Week 4: Audit Trail, Error Handling and Retries](docs/week-04.md): table schema, retry strategy, failure-path verification
 
 ## Repository layout
 

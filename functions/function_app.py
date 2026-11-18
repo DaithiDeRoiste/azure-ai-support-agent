@@ -1,21 +1,21 @@
 import json
 import logging
-import os
+import re
+import time
 import uuid
 from datetime import datetime, timezone
 
 import azure.functions as func
-import requests
-from azure.identity import DefaultAzureCredential
-from azure.keyvault.secrets import SecretClient
 
 from action_router import route_action
+from audit import AuditTrail
 from triage import triage_ticket
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
 
 MAX_SUBJECT = 200
 MAX_DESCRIPTION = 4000
+TICKET_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 def _json(body, status=200):
@@ -24,6 +24,8 @@ def _json(body, status=200):
 
 @app.route(route="tickets", methods=["POST"])
 def ingest_ticket(req: func.HttpRequest) -> func.HttpResponse:
+    started = time.monotonic()
+
     try:
         payload = req.get_json()
     except ValueError:
@@ -39,55 +41,69 @@ def ingest_ticket(req: func.HttpRequest) -> func.HttpResponse:
 
     subject = payload["subject"].strip()
     description = payload["description"].strip()
+    requester = payload["requester_email"].strip()
     if len(subject) > MAX_SUBJECT or len(description) > MAX_DESCRIPTION:
         return _json({"error": "Subject or description too long"}, 400)
 
-    ticket_id = str(payload.get("ticket_id") or uuid.uuid4())
+    raw_id = payload.get("ticket_id")
+    if raw_id is not None and not (isinstance(raw_id, str) and TICKET_ID_RE.match(raw_id)):
+        return _json({"error": "ticket_id must be 1-64 characters: letters, digits, - or _"}, 400)
+
+    ticket_id = raw_id or str(uuid.uuid4())
     received_at = datetime.now(timezone.utc).isoformat()
+
+    audit = AuditTrail(ticket_id)
+    # The description is deliberately not stored: it can contain personal data or pasted credentials.
+    audit.event("received", {"requester_email": requester, "subject": subject, "description_length": len(description)})
 
     try:
         triage = triage_ticket(subject, description)
     except Exception as e:
         logging.exception("Triage failed for ticket %s", ticket_id)
+        audit.event("failed", {"stage": "triage", "error": type(e).__name__})
+        audit.summary(
+            {
+                "received_at": received_at,
+                "requester_email": requester,
+                "subject": subject,
+                "status": "failed",
+                "reason": f"Triage failed: {type(e).__name__}",
+                "duration_ms": int((time.monotonic() - started) * 1000),
+            }
+        )
         return _json({"ticket_id": ticket_id, "error": f"Triage failed: {type(e).__name__}"}, 502)
 
+    audit.event("triaged", triage)
     logging.info("Ticket %s triaged: %s %s %s", ticket_id, triage["category"], triage["urgency"], triage["recommended_action"])
-    action_result = route_action(payload["requester_email"].strip(), triage)
+
+    action_result = route_action(requester, triage)
+    audit.event("routed", action_result)
     logging.info("Ticket %s action: %s %s", ticket_id, action_result["executed_action"], action_result["status"])
+
+    audit.summary(
+        {
+            "received_at": received_at,
+            "requester_email": requester,
+            "subject": subject,
+            "category": triage["category"],
+            "urgency": triage["urgency"],
+            "triage_action": triage["recommended_action"],
+            "confidence": float(triage["confidence"]),
+            "requested_resource": triage.get("requested_resource", ""),
+            "triage_source": triage.get("source", ""),
+            "executed_action": action_result["executed_action"],
+            "status": action_result["status"],
+            "reason": action_result["reason"],
+            "duration_ms": int((time.monotonic() - started) * 1000),
+        }
+    )
+
     return _json(
         {
             "ticket_id": ticket_id,
             "received_at": received_at,
-            "requester_email": payload["requester_email"].strip(),
+            "requester_email": requester,
             "triage": triage,
             "action_result": action_result,
         }
     )
-
-
-@app.route(route="smoketest", methods=["GET"])
-def smoketest(req: func.HttpRequest) -> func.HttpResponse:
-    result = {}
-    cred = DefaultAzureCredential()
-
-    try:
-        client = SecretClient(vault_url=os.environ["KEY_VAULT_URL"], credential=cred)
-        value = client.get_secret("smoke-test").value
-        result["keyvault"] = f"ok (secret length {len(value)})"
-    except Exception as e:
-        result["keyvault"] = f"error: {type(e).__name__}: {str(e)[:150]}"
-
-    try:
-        token = cred.get_token("https://graph.microsoft.com/.default").token
-        r = requests.get(
-            "https://graph.microsoft.com/v1.0/users?$top=1&$select=id",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=10,
-        )
-        result["graph"] = {"status": r.status_code}
-        if not r.ok:
-            result["graph"]["detail"] = r.text[:150]
-    except Exception as e:
-        result["graph"] = f"error: {type(e).__name__}: {str(e)[:150]}"
-
-    return _json(result)

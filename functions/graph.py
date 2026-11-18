@@ -2,9 +2,28 @@ from urllib.parse import quote
 
 import requests
 from azure.identity import DefaultAzureCredential
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 _credential = None
+_session = None
+
+
+def _get_session():
+    global _session
+    if _session is None:
+        s = requests.Session()
+        retry = Retry(
+            total=3,
+            backoff_factor=0.5,
+            status_forcelist=[429, 500, 502, 503, 504],
+            allowed_methods=["GET"],
+            respect_retry_after_header=True,
+        )
+        s.mount("https://", HTTPAdapter(max_retries=retry))
+        _session = s
+    return _session
 
 
 def _headers():
@@ -17,7 +36,7 @@ def _headers():
 
 def get_user(upn):
     """Return a minimal user record, or None if the user does not exist."""
-    r = requests.get(
+    r = _get_session().get(
         f"{GRAPH}/users/{quote(upn, safe='')}",
         params={"$select": "id,displayName,userPrincipalName,accountEnabled,userType,department,jobTitle"},
         headers=_headers(),
@@ -31,7 +50,7 @@ def get_user(upn):
 
 def get_user_groups(user_id):
     """Return the display names of the groups the user belongs to (first page only; fine for a small tenant)."""
-    r = requests.get(
+    r = _get_session().get(
         f"{GRAPH}/users/{user_id}/memberOf/microsoft.graph.group",
         params={"$select": "displayName"},
         headers=_headers(),

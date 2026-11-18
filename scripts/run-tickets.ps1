@@ -6,10 +6,11 @@ param(
 function Match($actual, $expected) { ($null -eq $expected) -or ($actual -eq $expected) }
 
 $tickets = Get-Content $File -Raw | ConvertFrom-Json
+$runId = Get-Date -Format "yyyyMMddHHmmss"
 
 $rows = foreach ($t in $tickets) {
     $body = @{
-        ticket_id       = $t.id
+        ticket_id       = "$runId-$($t.id)"
         requester_email = $t.requester_email
         subject         = $t.subject
         description     = $t.description

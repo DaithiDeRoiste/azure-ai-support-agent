@@ -75,6 +75,8 @@ def _get_client():
             azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
             azure_ad_token_provider=token_provider,
             api_version=os.environ.get("AZURE_OPENAI_API_VERSION", "2024-10-21"),
+            max_retries=3,
+            timeout=30.0,
         )
     return _client
 
