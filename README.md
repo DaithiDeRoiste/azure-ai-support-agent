@@ -16,23 +16,9 @@ The design question this project answers: **how do you let a model act on identi
 
 ## Architecture
 
-```
-POST /api/tickets  (function key)
-        |
-[Azure Function: validate + ingest] -----------> audit: received
-        |
-[Azure OpenAI: triage]  strict JSON schema, urgency guardrail
-        |   content-filter hit -> escalate to a human  --> audit: triaged
-        |
-[Action router]  deterministic gates, never raises
-      |                         |
-[Microsoft Graph]        [Mocked resets, KB suggestion]  --> audit: routed
- lookups, group checks
-        |
-[Table Storage: ticketevents + tickets]
-        |   export script (Azure CLI login)
-[Dashboard: static HTML]
-```
+![Architecture: a ticket is validated, triaged by Azure OpenAI, checked by a code guardrail, then routed by deterministic gates to Graph lookups, mocked resets or a human. Every step is audited in Table Storage and a managed identity secures all calls.](docs/architecture.svg)
+
+The boundary to notice is the dotted one: the model's output is untrusted, and everything to the right of it is deterministic code that fails closed to a human.
 
 | Service | Role |
 |---|---|
@@ -77,7 +63,7 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 | 3 | Action router and Graph integration (safety rules, real lookups, mocked resets) | Done |
 | 4 | Audit trail in Table Storage, retries, failure handling | Done |
 | 5 | Dashboard (UI and real-data export; live hosting deliberately left open) | Done |
-| 6 | Unit tests, decisions, README, cost breakdown (done); architecture diagram and demo (to do) | In progress |
+| 6 | Unit tests, decisions, README, cost breakdown, architecture diagram (done); demo (to do) | In progress |
 
 ## Documentation
 
