@@ -99,8 +99,8 @@ pip install -r requirements-dev.txt
 pytest -q                      # offline unit tests
 func start                     # needs functions/local.settings.json (git-ignored)
 
-# in another window, from the repo root: post the 12 sample tickets and compare to expected results
-cd <repo root> ; .\scripts\run-tickets.ps1
+# in another window: post the 12 sample tickets and compare to expected results
+.\scripts\run-tickets.ps1
 
 # export the audit tables and open the dashboard
 cd ..\dashboard
