@@ -10,58 +10,7 @@ from azure.core.exceptions import (
 )
 
 import approvals
-
-
-class FakeEntity(dict):
-    def __init__(self, data, etag):
-        super().__init__(data)
-        self.metadata = {"etag": etag}
-
-
-class FakeApprovalTable:
-    """Implements just enough of TableClient, including ETag checks."""
-
-    def __init__(self):
-        self.rows = {}
-        self.version = 0
-        self.after_get = None  # hook: simulate a concurrent writer between read and write
-
-    def create_entity(self, entity):
-        key = (entity["PartitionKey"], entity["RowKey"])
-        if key in self.rows:
-            raise ResourceExistsError("exists")
-        self.version += 1
-        self.rows[key] = (dict(entity), f"v{self.version}")
-
-    def get_entity(self, partition_key, row_key):
-        key = (partition_key, row_key)
-        if key not in self.rows:
-            raise ResourceNotFoundError("missing")
-        data, etag = self.rows[key]
-        ent = FakeEntity(data, etag)
-        if self.after_get:
-            hook, self.after_get = self.after_get, None
-            hook()
-        return ent
-
-    def update_entity(self, entity, mode, etag, match_condition):
-        assert mode == "merge" and match_condition == MatchConditions.IfNotModified
-        key = (entity["PartitionKey"], entity["RowKey"])
-        data, current = self.rows[key]
-        if etag != current:
-            raise ResourceModifiedError("etag mismatch")
-        self.version += 1
-        data.update(entity)
-        self.rows[key] = (data, f"v{self.version}")
-
-
-class FakeService:
-    def __init__(self, table):
-        self.table = table
-
-    def get_table_client(self, name):
-        assert name == "approvals"
-        return self.table
+from conftest import FakeApprovalTable, FakeService
 
 
 @pytest.fixture

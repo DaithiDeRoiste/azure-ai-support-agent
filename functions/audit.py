@@ -31,9 +31,11 @@ def _now():
 class AuditTrail:
     """Audit writes are best effort: a storage problem is logged but never breaks ticket handling."""
 
-    def __init__(self, ticket_id):
+    def __init__(self, ticket_id, start=0):
+        # `start` lets a later phase (approval, hours after intake) number its events after the
+        # intake events: they sort after 001..00N in the audit trail.
         self.ticket_id = ticket_id
-        self._seq = 0
+        self._seq = start
 
     def event(self, name, detail=None):
         self._seq += 1
@@ -57,3 +59,18 @@ class AuditTrail:
             _get_service().get_table_client(TICKETS_TABLE).upsert_entity(entity)
         except Exception:
             logging.exception("Audit summary write failed (ticket %s)", self.ticket_id)
+
+    def update_summary(self, fields):
+        """Merge fields into this ticket's existing summary row (found by ticket ID, any day)."""
+        try:
+            clean = {k: ("" if v is None else v) for k, v in fields.items()}
+            table = _get_service().get_table_client(TICKETS_TABLE)
+            rows = list(table.query_entities("RowKey eq @id", parameters={"id": self.ticket_id}))
+            if not rows:
+                logging.warning("No summary row to update for ticket %s", self.ticket_id)
+            for row in rows:
+                table.update_entity(
+                    {"PartitionKey": row["PartitionKey"], "RowKey": self.ticket_id, **clean}, mode="merge"
+                )
+        except Exception:
+            logging.exception("Audit summary update failed (ticket %s)", self.ticket_id)

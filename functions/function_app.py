@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 
 import azure.functions as func
 
+import approval_flow
 from action_router import route_action
 from audit import AuditTrail
 from triage import triage_ticket
@@ -107,3 +108,20 @@ def ingest_ticket(req: func.HttpRequest) -> func.HttpResponse:
             "action_result": action_result,
         }
     )
+
+
+@app.route(route="approvals/{ticket_id}/decision", methods=["POST"])
+def decide_approval(req: func.HttpRequest) -> func.HttpResponse:
+    """Approve or deny a pending MFA reset. Function-key protected; v1 trusts the approver name."""
+    ticket_id = req.route_params.get("ticket_id", "")
+    if not TICKET_ID_RE.match(ticket_id):
+        return _json({"error": "Invalid ticket id"}, 400)
+    try:
+        payload = req.get_json()
+    except ValueError:
+        return _json({"error": "Body must be valid JSON"}, 400)
+    if not isinstance(payload, dict):
+        return _json({"error": "Body must be a JSON object"}, 400)
+
+    status, body = approval_flow.process_decision(ticket_id, payload.get("approver"), payload.get("decision"))
+    return _json(body, status)
