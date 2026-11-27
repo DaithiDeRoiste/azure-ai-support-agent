@@ -4,7 +4,7 @@ A scaled-down, architecturally real version of an AI-driven IT support platform,
 
 The design question this project answers: **how do you let a model act on identity systems without letting it make the security decisions?** The model suggests, and deterministic code decides.
 
-> **Status:** Weeks 1 to 5 are done and verified. Week 6 (polish and documentation) is in progress.
+> **Status:** All six weeks are done and verified. Remaining work is optional (see [decisions.md](decisions.md), "What I would change at scale").
 
 ## What it does
 
@@ -63,7 +63,7 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 | 3 | Action router and Graph integration (safety rules, real lookups, mocked resets) | Done |
 | 4 | Audit trail in Table Storage, retries, failure handling | Done |
 | 5 | Dashboard (UI and real-data export; live hosting deliberately left open) | Done |
-| 6 | Unit tests, decisions, README, cost breakdown, architecture diagram, demo walkthrough (written, not yet run end to end) | In progress |
+| 6 | Unit tests, decisions, README, cost breakdown, architecture diagram, demo walkthrough | Done |
 
 ## Documentation
 
