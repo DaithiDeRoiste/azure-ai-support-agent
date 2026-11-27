@@ -1,6 +1,6 @@
 # Real MFA reset in Okta, behind a human approval
 
-Status: design agreed 27 Nov 2026, build in progress. Replaces the mocked `mfa_reset_flag`.
+Status: built and verified in the cloud on 27 Nov 2026 (see [week-07.md](week-07.md)). Replaces the mocked `mfa_reset_flag`.
 
 ## Goal
 When triage recommends `mfa_reset_flag` and every existing gate passes, the agent does not reset anything. It records a pending approval. A named human approves, and only then does the agent call Okta to reset that user's factors. The model suggests, code gates, a human approves, code re-checks and executes.

@@ -2,7 +2,7 @@
   { "id": "T01", "requester_email": "alice.fed@davidhomelab.online", "subject": "Locked out of Okta after phone upgrade",
     "description": "Got a new iPhone and my Okta Verify is gone. I cannot log in to anything and I have a customer call at 2pm.",
     "expected_category": "account", "expected_urgency": "P2", "expected_action": "mfa_reset_flag",
-    "expected_executed": "mfa_reset_flag", "expected_status": "completed_mock" },
+    "expected_executed": "approval_requested", "expected_status": "pending_approval" },
   { "id": "T02", "requester_email": "carol.test@davidmichaelrochegmail.onmicrosoft.com", "subject": "Forgot my laptop password",
     "description": "Back from two weeks leave and cannot remember my password. No rush, I am working through email on my phone.",
     "expected_category": "account", "expected_urgency": "P3", "expected_action": "password_reset_flag",

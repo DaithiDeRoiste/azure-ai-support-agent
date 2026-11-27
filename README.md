@@ -36,8 +36,8 @@ The boundary to notice is the dotted one: the model's output is untrusted, and e
 - **The model suggests, code decides.** The router applies hard gates before anything runs: confidence of at least 0.7, a valid requester address, protected account names, requester exists and is enabled in Entra ID, and not a member of a privileged group. Anything else becomes a human escalation.
 - **Fail closed.** Unknown actions, content-filter hits, Graph outages and exceptions all escalate to a human.
 - **Ticket text is untrusted.** Platform content filter, prompt rules, enum-constrained output, a code guardrail on urgency, an allowlisted resource-to-group mapping, and HTML escaping on the dashboard.
-- **Destructive actions are mocked.** Password and MFA resets record intent only.
-- **Least privilege.** Graph is limited to `User.Read.All` and `GroupMember.Read.All` (application, read-only).
+- **Destructive actions need a human.** The MFA reset is real, in Okta, but only after a different person approves a single-use, expiring request and every gate is re-checked. Password resets are still mocked. A kill switch reverts to mocks instantly.
+- **Least privilege.** Graph is limited to `User.Read.All` and `GroupMember.Read.All` (application, read-only). Okta access is an OAuth service app whose admin role is scoped to one group, so Okta refuses anyone else.
 - **Privacy.** The ticket description is deliberately not stored. The audit trail keeps the subject, structured results and the description length.
 - **Cost-controlled.** One resource group (one-command teardown), a capped model deployment (10K tokens/minute) and a monthly budget alert.
 
@@ -49,7 +49,8 @@ Full reasoning and trade-offs: [decisions.md](decisions.md).
 |---|---|
 | Router outcomes, 12-ticket set on the deployed function | 12/12 |
 | Triage (category, urgency, action where specified), same set | 11/12 (one defensible urgency judgement call, recorded in the docs) |
-| Unit tests (offline, fake clients) | 68 passing |
+| Unit tests (offline, fake clients) | 165 passing |
+| Real Okta MFA reset, end to end in the cloud | Request, self-approval refused (403), approval executed, replay refused (409), denial. The reset is confirmed in the Okta System Log |
 | Cost | About €0.08 forecast for the month so far (27 Nov 2026) |
 
 The 12-ticket set is a smoke test, not a benchmark. The router is deterministic, so its score reflects the rules, not model quality.
@@ -64,6 +65,7 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 | 4 | Audit trail in Table Storage, retries, failure handling | Done |
 | 5 | Dashboard (UI and real-data export; live hosting deliberately left open) | Done |
 | 6 | Unit tests, decisions, README, cost breakdown, architecture diagram, demo walkthrough | Done |
+| 7 | Extension: real Okta MFA reset behind human approval (OAuth service app, approval store, approve/deny endpoint) | Done |
 
 ## Documentation
 
@@ -73,6 +75,8 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 - [Week 3: Action Router and Graph Integration](docs/week-03.md)
 - [Week 4: Audit Trail, Error Handling and Retries](docs/week-04.md)
 - [Week 5: Dashboard](docs/week-05.md)
+- [Week 7: A real MFA reset behind human approval](docs/week-07.md)
+- [Model comparison: gpt-5.4-mini vs nano](docs/model-comparison.md): measured accuracy, latency and cost
 - [Cost breakdown](docs/cost-breakdown.md): what it cost, why, and an estimate at 100 and 1,000 tickets a day
 - [Demo walkthrough](docs/demo.md): seven scenes you can run or read, from a routine request to a blocked injection
 
@@ -114,7 +118,8 @@ azure-ai-support-agent/
 
 ## Known limits
 
-- Resets and KB suggestions are mocks. The identity checks and routing are real.
+- Password resets and KB suggestions are mocks. The identity checks, routing and the Okta MFA reset (after approval) are real.
+- The approver's name is trusted from the request (the function key authorises the call). Production would validate an Entra token and an approver role.
 - The requester address comes from the ticket payload and is verified against the directory. In production it would come from an authenticated channel.
 - The dashboard is a snapshot from an export, not real-time. Going live needs a paid hosting plan and a read-only API (see Week 5).
 - Audit writes are best effort and synchronous.

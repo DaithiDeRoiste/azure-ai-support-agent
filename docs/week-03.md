@@ -91,6 +91,6 @@ Then the 12-ticket set on the deployed function:
 - [x] Budget exists (verified in the portal 27 Nov 2026: US$10/month, billing-account scope)
 - [x] Unit tests: the Week 2 urgency guardrail and the router rules, using a fake Graph client (no network, no tokens) *(done: 68 tests in `functions/tests`, 27 Nov 2026)*
 - [ ] Remove or lock down the `smoketest` endpoint (planned before Week 3 ended, still deployed)
-- [ ] Optional: replace the mocks with real calls (Okta or Entra authentication-methods API) behind an approval step
+- [x] Optional: replace the mocks with real calls behind an approval step *(done for the MFA reset in Okta, see [week-07.md](week-07.md); the password reset is still mocked)*
 - [ ] Optional: handle `memberOf` pagination
 - [ ] Week 4: audit trail in Table Storage (ticket, triage, action result and outcome per ticket), error handling and retries
