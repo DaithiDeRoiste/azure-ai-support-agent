@@ -1,6 +1,40 @@
 window.DASHBOARD_DATA = {
-    "generated":  "export 2026-11-26T12:28:53Z",
+    "generated":  "export 2026-11-27T12:46:05Z",
     "tickets":  [
+                    {
+                        "PartitionKey":  "20261127",
+                        "RowKey":  "okta-demo-2",
+                        "category":  "account",
+                        "confidence":  0.98,
+                        "duration_ms":  3917,
+                        "executed_action":  "escalate_human",
+                        "reason":  "MFA reset denied by david, needs a human",
+                        "received_at":  "2026-11-27T12:37:13.866760+00:00",
+                        "requested_resource":  "",
+                        "requester_email":  "alice.fed@davidhomelab.online",
+                        "status":  "escalated",
+                        "subject":  "Locked out of Okta after phone upgrade",
+                        "triage_action":  "mfa_reset_flag",
+                        "triage_source":  "model",
+                        "urgency":  "P2"
+                    },
+                    {
+                        "PartitionKey":  "20261127",
+                        "RowKey":  "okta-demo-1",
+                        "category":  "account",
+                        "confidence":  0.99,
+                        "duration_ms":  5233,
+                        "executed_action":  "mfa_reset_flag",
+                        "reason":  "MFA reset in Okta, approved by david",
+                        "received_at":  "2026-11-27T12:33:50.538534+00:00",
+                        "requested_resource":  "",
+                        "requester_email":  "alice.fed@davidhomelab.online",
+                        "status":  "completed",
+                        "subject":  "Locked out of Okta after phone upgrade",
+                        "triage_action":  "mfa_reset_flag",
+                        "triage_source":  "model",
+                        "urgency":  "P2"
+                    },
                     {
                         "PartitionKey":  "20261126",
                         "RowKey":  "20261126122149-T12",
@@ -1394,6 +1428,76 @@ window.DASHBOARD_DATA = {
                        "detail":  "{\"stage\": \"triage\", \"error\": \"NotFoundError\"}",
                        "event":  "failed",
                        "timestamp":  "2026-11-18T15:26:19.162998+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-1",
+                       "RowKey":  "001_received",
+                       "detail":  "{\"requester_email\": \"alice.fed@davidhomelab.online\", \"subject\": \"Locked out of Okta after phone upgrade\", \"description_length\": 107}",
+                       "event":  "received",
+                       "timestamp":  "2026-11-27T12:33:50.538566+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-1",
+                       "RowKey":  "002_triaged",
+                       "detail":  "{\"category\": \"account\", \"urgency\": \"P2\", \"recommended_action\": \"mfa_reset_flag\", \"summary\": \"User is locked out of Okta after replacing their phone and needs MFA reset to regain access before a customer call.\", \"confidence\": 0.99, \"rationale\": \"The issue is loss of the Okta Verify factor after a phone upgrade, which is an MFA device problem. The user is fully blocked from logging in and has an imminent work meeting, so this is P2.\", \"requested_resource\": \"\", \"source\": \"model\"}",
+                       "event":  "triaged",
+                       "timestamp":  "2026-11-27T12:33:53.649305+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-1",
+                       "RowKey":  "003_routed",
+                       "detail":  "{\"requested_action\": \"mfa_reset_flag\", \"executed_action\": \"approval_requested\", \"status\": \"pending_approval\", \"reason\": \"Human approval required before the MFA reset\", \"details\": {\"target\": \"alice.fed@davidhomelab.online\", \"okta_user_id\": \"00u12bbrnrerXrrpr698\", \"expires_utc\": \"2026-11-27T16:33:55.748242+00:00\"}}",
+                       "event":  "routed",
+                       "timestamp":  "2026-11-27T12:33:55.760564+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-1",
+                       "RowKey":  "101_approval_refused",
+                       "detail":  "{\"approver\": \"alice.fed@davidhomelab.online\", \"code\": \"self_approval\"}",
+                       "event":  "approval_refused",
+                       "timestamp":  "2026-11-27T12:34:16.145839+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-1",
+                       "RowKey":  "101_approved",
+                       "detail":  "{\"approver\": \"david\"}",
+                       "event":  "approved",
+                       "timestamp":  "2026-11-27T12:35:09.586966+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-1",
+                       "RowKey":  "102_executed",
+                       "detail":  "{\"approver\": \"david\", \"okta_user_id\": \"00u12bbrnrerXrrpr698\"}",
+                       "event":  "executed",
+                       "timestamp":  "2026-11-27T12:35:12.229060+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-2",
+                       "RowKey":  "001_received",
+                       "detail":  "{\"requester_email\": \"alice.fed@davidhomelab.online\", \"subject\": \"Locked out of Okta after phone upgrade\", \"description_length\": 107}",
+                       "event":  "received",
+                       "timestamp":  "2026-11-27T12:37:13.866789+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-2",
+                       "RowKey":  "002_triaged",
+                       "detail":  "{\"category\": \"account\", \"urgency\": \"P2\", \"recommended_action\": \"mfa_reset_flag\", \"summary\": \"User is locked out of Okta because their Okta Verify was lost after an iPhone upgrade and needs MFA reset to regain access.\", \"confidence\": 0.98, \"rationale\": \"This is an account access issue caused by a broken or replaced MFA device. The user is fully blocked from logging in, but there is no indication of a wider outage or security incident.\", \"requested_resource\": \"\", \"source\": \"model\"}",
+                       "event":  "triaged",
+                       "timestamp":  "2026-11-27T12:37:15.547114+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-2",
+                       "RowKey":  "003_routed",
+                       "detail":  "{\"requested_action\": \"mfa_reset_flag\", \"executed_action\": \"approval_requested\", \"status\": \"pending_approval\", \"reason\": \"Human approval required before the MFA reset\", \"details\": {\"target\": \"alice.fed@davidhomelab.online\", \"okta_user_id\": \"00u12bbrnrerXrrpr698\", \"expires_utc\": \"2026-11-27T16:37:17.761317+00:00\"}}",
+                       "event":  "routed",
+                       "timestamp":  "2026-11-27T12:37:17.774523+00:00"
+                   },
+                   {
+                       "PartitionKey":  "okta-demo-2",
+                       "RowKey":  "101_denied",
+                       "detail":  "{\"approver\": \"david\"}",
+                       "event":  "denied",
+                       "timestamp":  "2026-11-27T12:37:25.931903+00:00"
                    }
                ]
 };

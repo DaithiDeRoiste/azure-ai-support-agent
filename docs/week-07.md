@@ -53,15 +53,17 @@ Tests: 165 offline (was 68). Mutation checks: every deliberate break of the new 
 - **`ConvertFrom-Json` in Windows PowerShell 5.1** passes an array down the pipeline as one object; wrap the call in parentheses.
 - **`defaultHostName` is empty** for this Flex Consumption app, so the helper builds the host from the app name, as the Week 5 demo already did.
 - **Windows PowerShell 5.1 hides HTTP error bodies** from `Invoke-RestMethod`; the helper reads the response stream.
+- **A dry run caught a bug that would have disabled the live key.** The first version of the Key Vault cleanup script mishandled a JSON array in Windows PowerShell 5.1 and listed the *current* secret version among the old ones. `-WhatIf` showed it before anything changed. The script now parses into a variable first, and it also refuses to run unless the current version validates as a private key. Lesson: destructive scripts get `-WhatIf` and a read-only plan first, and the plan is read, not skimmed.
 - **Key Vault references** need the Function's identity to hold `Key Vault Secrets User` on the vault; `set-okta-reset.ps1` checks and grants it.
 
 ## Open items
 
 - [x] Okta's System Log shows no reset event for the denied ticket (`okta-demo-2`) *(confirmed 27 Nov 2026)*.
 - [x] In Okta, the app's Public keys list holds only the current key (`BSlKIkOv...`) and `svc-ai-agent` is deactivated *(confirmed 27 Nov 2026)*.
-- [ ] Key Vault: the first versions of `okta-private-jwk` contain junk from the failed attempts (not keys). Disable them; also remove the Week 1 `smoke-test` secret.
+- [x] Key Vault: the two junk versions of `okta-private-jwk` (from the failed clipboard attempts, not keys) are disabled, and the Week 1 `smoke-test` secret is soft-deleted, using `scripts/cleanup-keyvault.ps1` *(27 Nov 2026; the smoke test still passes with the surviving key)*.
 - [ ] Approver identity: validate an Entra token and an approver role instead of trusting the name in the body.
 - [ ] Expiry is covered by unit tests only (four hours is too long to wait live).
 - [ ] The reset removes factors only. The runbook must say how the user re-enrols safely (for example in person or on a verified call).
 - [ ] Narrow the Okta role to a custom one that can only reset authenticators; enable DPoP.
-- [ ] Re-export dashboard data to include the new tickets, and add the approval path to the architecture diagram.
+- [x] The architecture diagram now shows the approval path.
+- [ ] Re-export dashboard data to include the new tickets (`export-dashboard-data.ps1 -Days 14`).
