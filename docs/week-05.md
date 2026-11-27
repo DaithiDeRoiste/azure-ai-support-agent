@@ -47,10 +47,12 @@ The data layer is two functions, `loadData()` and `loadEvents()`. Over http they
 - **Windows PowerShell reads BOM-less UTF-8 as ANSI.** Patching a file with non-ASCII characters needs `Get-Content -Encoding UTF8`.
 - **The chart skips days with no tickets**, so 18 Nov and 26 Nov sit side by side. Fine for a lab, misleading for a real trend.
 
+- **A negative CLI check at one scope is not proof of absence.** `az consumption budget list` lists only subscription-scope budgets, and this budget is at the billing-account scope, so it printed nothing and the docs were briefly corrected the wrong way. Check the portal at the billing-account scope too.
+
 ## Cost control
 
 - The export reads two small tables, so cost is negligible. Nothing new is deployed.
-- Budget alert: €10/month at 50% and 90% actual plus 100% forecast. *(Budget confirmed 27 Nov 2026: €10/month, €0.08 forecast. Alerts confirmed set up 27 Nov 2026.)*
+- Budget alert: US$10/month at 50% and 90% actual plus 100% forecast. *(Verified in the portal 27 Nov 2026: `budget-ai-support-agent`, US$10/month, billing-account scope, evaluated spend $0.08 (0.78%). Alerts verified on the budget's alert page the same day: Actual 50% (US$5), Actual 90% (US$9), Forecasted 100% (US$10), email recipient set, no action group.)*
 
 ## Open decisions
 
@@ -61,8 +63,8 @@ The data layer is two functions, `loadData()` and `loadEvents()`. Over http they
 
 ## Open items
 
-- [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
-- [x] Budget alerts confirmed set up (27 Nov 2026)
+- [x] Budget exists (verified in the portal 27 Nov 2026: US$10/month, billing-account scope)
+- [x] Alert thresholds and recipient verified on the budget's alert page (27 Nov 2026)
 - [ ] **Confirm the audit-trail dialog on real data** (T01 and the `failtest-` ticket)
 - [ ] Check the Static Web Apps Standard price in the portal, then choose live or snapshot
 - [ ] Show empty days as zero in the daily chart

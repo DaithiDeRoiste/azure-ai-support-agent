@@ -53,7 +53,7 @@ POST /api/tickets  (function key)
 - **Destructive actions are mocked.** Password and MFA resets record intent only.
 - **Least privilege.** Graph is limited to `User.Read.All` and `GroupMember.Read.All` (application, read-only).
 - **Privacy.** The ticket description is deliberately not stored. The audit trail keeps the subject, structured results and the description length.
-- **Cost-controlled.** One resource group (one-command teardown) and a monthly budget alert.
+- **Cost-controlled.** One resource group (one-command teardown), a capped model deployment (10K tokens/minute) and a monthly budget alert.
 
 Full reasoning and trade-offs: [decisions.md](decisions.md).
 

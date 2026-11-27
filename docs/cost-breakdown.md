@@ -64,7 +64,7 @@ Model tokens are the only line that scales meaningfully. Functions, storage and 
 ## Cost controls in place
 
 - One resource group, one-command teardown: `az group delete --name rg-ai-support-agent --yes --no-wait`
-- €10/month budget with alerts at 50% and 90% actual and 100% forecast. Budgets alert but do not cap spending.
+- US$10/month budget (`budget-ai-support-agent`, billing-account scope) with alerts at 50% and 90% actual and 100% forecast. Alerts verified in the portal (27 Nov 2026) with an email recipient and no action group. Budgets alert but do not cap spending.
 - Model deployment capped at 10K tokens per minute.
 - A cost check at the end of each session (Cost Management → Cost analysis).
 

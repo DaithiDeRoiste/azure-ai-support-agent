@@ -83,13 +83,13 @@ Deployed function, called with a function key, authenticating to Azure OpenAI vi
 
 ## Cost control
 
-- Budget alert: €10/month with alerts at 50% and 90% actual and 100% forecast. *(Budget confirmed 27 Nov 2026: €10/month, €0.08 forecast. Alerts confirmed set up 27 Nov 2026.)*
+- Budget alert: US$10/month with alerts at 50% and 90% actual and 100% forecast. *(Verified in the portal 27 Nov 2026: `budget-ai-support-agent`, US$10/month, billing-account scope, evaluated spend $0.08 (0.78%). Alerts verified on the budget's alert page the same day: Actual 50% (US$5), Actual 90% (US$9), Forecasted 100% (US$10), email recipient set, no action group.)*
 - The deployment is capped at 10K tokens per minute, which limits a runaway loop.
 - Check Cost Management → Cost analysis at the end of each session. *(Add the actual Week 2 spend here.)*
 
 ## Open items
 
-- [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
+- [x] Budget exists (verified in the portal 27 Nov 2026: US$10/month, billing-account scope)
 - [x] Unit test for the urgency guardrail (fake model output of P3 + low-confidence escalation, assert P2) *(done: 68 tests in `functions/tests`, 27 Nov 2026)*
 - [ ] Optional: deploy `gpt-5.4-nano` on `DataZoneStandard` and compare the 10 tickets against mini (accuracy, latency, cost, data residency)
 - [ ] Remove or lock down the `smoketest` endpoint before Week 3 ends

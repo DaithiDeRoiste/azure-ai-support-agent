@@ -63,11 +63,11 @@
 ## Cost control
 
 - Table Storage costs are negligible at this volume.
-- Budget alert: €10/month at 50% and 90% actual plus 100% forecast. *(Budget confirmed 27 Nov 2026: €10/month, €0.08 forecast. Alerts confirmed set up 27 Nov 2026.)*
+- Budget alert: US$10/month at 50% and 90% actual plus 100% forecast. *(Verified in the portal 27 Nov 2026: `budget-ai-support-agent`, US$10/month, billing-account scope, evaluated spend $0.08 (0.78%). Alerts verified on the budget's alert page the same day: Actual 50% (US$5), Actual 90% (US$9), Forecasted 100% (US$10), email recipient set, no action group.)*
 
 ## Open items
 
-- [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
+- [x] Budget exists (verified in the portal 27 Nov 2026: US$10/month, billing-account scope)
 - [x] `smoketest` returns 404 in the cloud (removed from code, redeployed and confirmed)
 - [x] Unit tests with fake clients: the Week 2 urgency guardrail, the router rules, and audit failures not breaking a ticket *(done: 68 tests in `functions/tests`, 27 Nov 2026)*
 - [ ] Quiet the Azure SDK's INFO-level HTTP logging
