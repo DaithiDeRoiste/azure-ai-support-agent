@@ -66,4 +66,4 @@ Tests: 165 offline (was 68). Mutation checks: every deliberate break of the new 
 - [ ] The reset removes factors only. The runbook must say how the user re-enrols safely (for example in person or on a verified call).
 - [ ] Narrow the Okta role to a custom one that can only reset authenticators; enable DPoP.
 - [x] The architecture diagram now shows the approval path.
-- [ ] Re-export dashboard data to include the new tickets (`export-dashboard-data.ps1 -Days 14`).
+- [x] Dashboard data re-exported to include the new tickets (`export-dashboard-data.ps1 -Days 14`, 27 Nov 2026).
