@@ -89,7 +89,7 @@ Then the 12-ticket set on the deployed function:
 ## Open items
 
 - [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
-- [ ] Unit tests: the Week 2 urgency guardrail and the router rules, using a fake Graph client (no network, no tokens)
+- [x] Unit tests: the Week 2 urgency guardrail and the router rules, using a fake Graph client (no network, no tokens) *(done: 68 tests in `functions/tests`, 27 Nov 2026)*
 - [ ] Remove or lock down the `smoketest` endpoint (planned before Week 3 ended, still deployed)
 - [ ] Optional: replace the mocks with real calls (Okta or Entra authentication-methods API) behind an approval step
 - [ ] Optional: handle `memberOf` pagination

@@ -90,7 +90,7 @@ Deployed function, called with a function key, authenticating to Azure OpenAI vi
 ## Open items
 
 - [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
-- [ ] Unit test for the urgency guardrail (fake model output of P3 + low-confidence escalation, assert P2)
+- [x] Unit test for the urgency guardrail (fake model output of P3 + low-confidence escalation, assert P2) *(done: 68 tests in `functions/tests`, 27 Nov 2026)*
 - [ ] Optional: deploy `gpt-5.4-nano` on `DataZoneStandard` and compare the 10 tickets against mini (accuracy, latency, cost, data residency)
 - [ ] Remove or lock down the `smoketest` endpoint before Week 3 ends
 - [ ] Week 3: action router and Graph integration (`account_lookup`, `group_membership_check`, `mfa_reset_flag` mock)

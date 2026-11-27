@@ -69,7 +69,7 @@
 
 - [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
 - [x] `smoketest` returns 404 in the cloud (removed from code, redeployed and confirmed)
-- [ ] Unit tests with fake clients: the Week 2 urgency guardrail, the router rules, and audit failures not breaking a ticket
+- [x] Unit tests with fake clients: the Week 2 urgency guardrail, the router rules, and audit failures not breaking a ticket *(done: 68 tests in `functions/tests`, 27 Nov 2026)*
 - [ ] Quiet the Azure SDK's INFO-level HTTP logging
 - [ ] Audit writes are synchronous. A Table Storage outage would add latency, and production would queue them. This is untested for the same reason
 - [ ] Duplicate ticket IDs: decide whether to reject them (idempotency) instead of logging a collision
