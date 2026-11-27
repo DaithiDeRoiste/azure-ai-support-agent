@@ -57,8 +57,8 @@ Tests: 165 offline (was 68). Mutation checks: every deliberate break of the new 
 
 ## Open items
 
-- [ ] Check Okta's System Log shows no reset event for the denied ticket (`okta-demo-2`).
-- [ ] In Okta, confirm the app's Public keys list holds only the current key (`BSlKIkOv...`) and `svc-ai-agent` is deactivated.
+- [x] Okta's System Log shows no reset event for the denied ticket (`okta-demo-2`) *(confirmed 27 Nov 2026)*.
+- [x] In Okta, the app's Public keys list holds only the current key (`BSlKIkOv...`) and `svc-ai-agent` is deactivated *(confirmed 27 Nov 2026)*.
 - [ ] Key Vault: the first versions of `okta-private-jwk` contain junk from the failed attempts (not keys). Disable them; also remove the Week 1 `smoke-test` secret.
 - [ ] Approver identity: validate an Entra token and an approver role instead of trusting the name in the body.
 - [ ] Expiry is covered by unit tests only (four hours is too long to wait live).
