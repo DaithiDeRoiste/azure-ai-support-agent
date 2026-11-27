@@ -18,7 +18,7 @@ The other resource group in the subscription, `defaultresourcegroup-neu`, is cre
 
 **Caveats:**
 - Cost data lags by up to about a day, so today's ticket runs may not be fully included. Treat €0.07 as a floor, not a final figure.
-- The count of model calls behind this figure was not measured, so there is no measured cost per ticket yet (see "To replace the estimate with a measurement").
+- The count of model calls behind this figure was not measured, so the per-ticket figure below comes from measured tokens times list price, not from the bill.
 - The project is small enough that the free monthly grants (Functions) and minimum charges (Storage, Key Vault) hide most of the cost structure. The figures below describe what would matter at volume.
 
 ## Why each service costs what it does
@@ -36,18 +36,20 @@ The other resource group in the subscription, `defaultresourcegroup-neu`, is cre
 
 **Published price** (Azure OpenAI pricing page, GPT-5.4 mini, Global): input $0.75 per 1M tokens, cached input $0.08, output $4.50. Data Zone (EU processing) is slightly higher: input $0.83, output $4.95.
 
-**Assumed tokens per ticket** (an estimate, not a measurement): the system prompt is about 500 tokens and the output schema about 170, from the character counts in the code. Add a ticket of about 150 tokens, which gives roughly 850 input tokens. Output is a short JSON object, plus some hidden reasoning because this is a reasoning model. Assume 150 to 300 output tokens.
+**Measured tokens per ticket** (from `scripts/compare_models.py`, 12 tickets x 3 runs on the `triage` deployment, 27 Nov 2026): 620 input tokens and 99.5 output tokens on average. The earlier estimate (850 in, 150 to 300 out) was too high.
 
 | | Input cost | Output cost | Per ticket |
 |---|---|---|---|
-| Low (850 in, 150 out) | $0.00064 | $0.00068 | about **$0.0013** |
-| High (850 in, 300 out) | $0.00064 | $0.00135 | about **$0.0020** |
+| Global list price (GPT-5.4 mini) | $0.00047 | $0.00045 | about **$0.0009** |
+| Data Zone list price (EU processing) | $0.00051 | $0.00049 | about **$0.0010** |
 
-| Volume | Tickets per month | Estimated model cost per month (USD) |
+| Volume | Tickets per month | Model cost per month (USD, at the measured tokens) |
 |---|---|---|
 | Lab (today) | a few hundred in total | well under $3 (observed: €0.07) |
-| 100 tickets/day | 3,000 | about $4 to $6 |
-| 1,000 tickets/day | 30,000 | about $40 to $60 |
+| 100 tickets/day | 3,000 | about $3 |
+| 1,000 tickets/day | 30,000 | about $27 to $30 |
+
+The token counts are measured; the dollar figures still apply published list prices to them, so they are a calculation, not a billed amount. Output tokens include hidden reasoning tokens.
 
 Convert to EUR at the current rate. Prices are the published list prices and change, so re-check the pricing page before quoting them.
 
@@ -68,9 +70,9 @@ Model tokens are the only line that scales meaningfully. Functions, storage and 
 - Model deployment capped at 10K tokens per minute.
 - A cost check at the end of each session (Cost Management → Cost analysis).
 
-## To replace the estimate with a measurement
+## To cross-check against the bill
 
-In the portal, open `aoai-aisupport-ezlyci` → Monitoring → Metrics. Add **Azure OpenAI Requests** and **Processed Inference Tokens** (split by token type) for the month. Divide tokens by requests to get a measured per-ticket figure, then replace the low and high rows above.
+In the portal, open `aoai-aisupport-ezlyci` → Monitoring → Metrics. Add **Azure OpenAI Requests** and **Processed Inference Tokens** (split by token type) for the month. Divide tokens by requests and compare with the 620 in / about 100 out measured by the script.
 
 ## What a real deployment would add
 
