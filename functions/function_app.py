@@ -76,7 +76,7 @@ def ingest_ticket(req: func.HttpRequest) -> func.HttpResponse:
     audit.event("triaged", triage)
     logging.info("Ticket %s triaged: %s %s %s", ticket_id, triage["category"], triage["urgency"], triage["recommended_action"])
 
-    action_result = route_action(requester, triage)
+    action_result = route_action(requester, triage, ticket_id=ticket_id)
     audit.event("routed", action_result)
     logging.info("Ticket %s action: %s %s", ticket_id, action_result["executed_action"], action_result["status"])
 

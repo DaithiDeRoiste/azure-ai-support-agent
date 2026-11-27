@@ -64,7 +64,7 @@ def call(body, raw=None):
 @pytest.fixture
 def happy(monkeypatch):
     monkeypatch.setattr(function_app, "triage_ticket", lambda s, d: dict(TRIAGE))
-    monkeypatch.setattr(function_app, "route_action", lambda e, t: dict(ROUTED))
+    monkeypatch.setattr(function_app, "route_action", lambda e, t, ticket_id=None: dict(ROUTED))
 
 
 VALID = {"requester_email": "a@contoso.com", "subject": "Locked out", "description": "SECRET-DESCRIPTION-TEXT"}

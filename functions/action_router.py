@@ -2,7 +2,9 @@ import logging
 import os
 import re
 
+import approvals
 import graph
+import okta
 
 CONFIDENCE_THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "0.7"))
 PROTECTED_LOCALPARTS = {
@@ -24,6 +26,11 @@ NO_IDENTITY_ACTIONS = {"escalate_human", "no_action", "send_kb_article"}
 IDENTITY_ACTIONS = {"account_lookup", "group_membership_check", "password_reset_flag", "mfa_reset_flag"}
 
 
+def _okta_reset_enabled():
+    """Kill switch. Anything but "true" keeps the reset mocked (no Okta call, no approval)."""
+    return os.environ.get("OKTA_RESET_ENABLED", "").strip().lower() == "true"
+
+
 def _result(requested, executed, status, reason, details=None):
     return {
         "requested_action": requested,
@@ -38,17 +45,17 @@ def _escalate(requested, reason, details=None):
     return _result(requested, "escalate_human", "escalated", reason, details)
 
 
-def route_action(requester_email, triage):
+def route_action(requester_email, triage, ticket_id=None):
     """Never raises: any failure falls back to human escalation."""
     requested = triage.get("recommended_action")
     try:
-        return _route(requester_email, triage, requested)
+        return _route(requester_email, triage, requested, ticket_id)
     except Exception:
         logging.exception("Action routing failed")
         return _escalate(requested, "Routing error, failing closed to a human")
 
 
-def _route(email, triage, requested):
+def _route(email, triage, requested, ticket_id=None):
     if requested not in NO_IDENTITY_ACTIONS | IDENTITY_ACTIONS:
         return _escalate(requested, "Unknown action, failing closed to a human")
     if triage.get("source") == "content_filter":
@@ -99,11 +106,55 @@ def _route(email, triage, requested):
         reason = "Already a member of the group" if is_member else "Not a member, access request needs approval"
         return _result(requested, requested, "completed", reason, {"group": group, "is_member": is_member})
 
-    # password_reset_flag / mfa_reset_flag: mocked on purpose, records intent only.
+    if requested == "mfa_reset_flag" and _okta_reset_enabled():
+        return _request_mfa_reset(requested, email, ticket_id)
+
+    # password_reset_flag (and mfa_reset_flag while the kill switch is off): mocked on purpose,
+    # records intent only.
     return _result(
         requested,
         requested,
         "completed_mock",
         "Intent recorded, no change made (mock)",
         {"intent": requested, "target": user.get("userPrincipalName")},
+    )
+
+
+def _request_mfa_reset(requested, email, ticket_id):
+    """Everything short of the reset itself: verify the Okta account, then ask a human.
+
+    This function never calls okta.reset_factors. Only the approve endpoint does, after a
+    different person approves and the gates are checked again.
+    """
+    if not ticket_id:
+        return _escalate(requested, "No ticket ID, cannot record an approval request")
+
+    try:
+        user = okta.get_user(email)
+    except okta.OktaNotFound:
+        return _escalate(requested, "Requester has no Okta account")
+    except okta.OktaForbidden:
+        return _escalate(requested, "Okta account is outside the automation scope")
+    except okta.OktaError:
+        return _escalate(requested, "Okta lookup failed, failing closed to a human")
+
+    if (user.get("login") or "").lower() != email.lower():
+        return _escalate(requested, "Okta account does not match the requester address")
+    if user.get("status") != "ACTIVE":
+        return _escalate(requested, f"Okta account is {user.get('status')}, not ACTIVE")
+
+    try:
+        row = approvals.request(ticket_id, email, user["id"], user["login"], requested)
+    except approvals.AlreadyExists:
+        return _escalate(requested, "An approval request already exists for this ticket")
+    except Exception:
+        logging.exception("Could not record approval request for ticket %s", ticket_id)
+        return _escalate(requested, "Could not record the approval request, failing closed to a human")
+
+    return _result(
+        requested,
+        "approval_requested",
+        "pending_approval",
+        "Human approval required before the MFA reset",
+        {"target": user["login"], "okta_user_id": user["id"], "expires_utc": row["expires_utc"]},
     )
