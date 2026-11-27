@@ -50,7 +50,7 @@ The data layer is two functions, `loadData()` and `loadEvents()`. Over http they
 ## Cost control
 
 - The export reads two small tables, so cost is negligible. Nothing new is deployed.
-- Budget alert: €10/month at 50% and 90% actual plus 100% forecast. *(Still unconfirmed: Cost Management → Budgets.)*
+- Budget alert: €10/month at 50% and 90% actual plus 100% forecast. *(Budget confirmed 27 Nov 2026: €10/month, €0.08 forecast. Alerts confirmed set up 27 Nov 2026.)*
 
 ## Open decisions
 
@@ -61,7 +61,8 @@ The data layer is two functions, `loadData()` and `loadEvents()`. Over http they
 
 ## Open items
 
-- [ ] **Confirm the budget alert exists**
+- [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
+- [x] Budget alerts confirmed set up (27 Nov 2026)
 - [ ] **Confirm the audit-trail dialog on real data** (T01 and the `failtest-` ticket)
 - [ ] Check the Static Web Apps Standard price in the portal, then choose live or snapshot
 - [ ] Show empty days as zero in the daily chart

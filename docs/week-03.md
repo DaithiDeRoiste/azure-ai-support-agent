@@ -83,12 +83,12 @@ Then the 12-ticket set on the deployed function:
 
 ## Cost control
 
-- Budget alert: €10/month at 50% and 90% actual plus 100% forecast. *(Confirm created: Cost Management → Budgets.)*
+- Budget alert: €10/month at 50% and 90% actual plus 100% forecast. *(Budget confirmed 27 Nov 2026: €10/month, €0.08 forecast. Alerts confirmed set up 27 Nov 2026.)*
 - Graph calls cost nothing. The only metered service is still the Azure OpenAI deployment, capped at 10K tokens per minute.
 
 ## Open items
 
-- [ ] **Confirm the budget alert exists**
+- [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
 - [ ] Unit tests: the Week 2 urgency guardrail and the router rules, using a fake Graph client (no network, no tokens)
 - [ ] Remove or lock down the `smoketest` endpoint (planned before Week 3 ended, still deployed)
 - [ ] Optional: replace the mocks with real calls (Okta or Entra authentication-methods API) behind an approval step

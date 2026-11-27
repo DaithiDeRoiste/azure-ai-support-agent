@@ -63,11 +63,11 @@
 ## Cost control
 
 - Table Storage costs are negligible at this volume.
-- Budget alert: €10/month at 50% and 90% actual plus 100% forecast. *(Confirm created: Cost Management → Budgets.)*
+- Budget alert: €10/month at 50% and 90% actual plus 100% forecast. *(Budget confirmed 27 Nov 2026: €10/month, €0.08 forecast. Alerts confirmed set up 27 Nov 2026.)*
 
 ## Open items
 
-- [ ] **Confirm the budget alert exists**
+- [x] Budget exists (confirmed 27 Nov 2026, €10/month, €0.08 forecast)
 - [x] `smoketest` returns 404 in the cloud (removed from code, redeployed and confirmed)
 - [ ] Unit tests with fake clients: the Week 2 urgency guardrail, the router rules, and audit failures not breaking a ticket
 - [ ] Quiet the Azure SDK's INFO-level HTTP logging
