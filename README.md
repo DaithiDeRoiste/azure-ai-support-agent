@@ -1,80 +1,137 @@
 # Azure-Hosted AI Support Agent
 
-A scaled-down, architecturally real version of an AI-driven IT support platform, built on Azure. The agent ingests IT support tickets, triages them with Azure OpenAI, takes automated identity actions through Microsoft Graph, and records a full audit trail.
+A scaled-down, architecturally real version of an AI-driven IT support platform, built on Azure with Python. It ingests IT support tickets, triages them with Azure OpenAI, takes safe identity actions through Microsoft Graph, records a full audit trail, and shows the outcomes on a dashboard.
 
-> **Status: in progress.** Week 1 (secure foundation) is complete and verified. See the roadmap below.
+The design question this project answers: **how do you let a model act on identity systems without letting it make the security decisions?** The model suggests, and deterministic code decides.
 
-## What it does (target design)
+> **Status:** Weeks 1 to 5 are done and verified. Week 6 (polish and documentation) is in progress.
 
-1. Accepts a simulated IT ticket (JSON over HTTP)
-2. Classifies and triages it with Azure OpenAI: category, urgency (P1-P3), recommended action
-3. Routes to an automated action, such as a user lookup or group-membership check, via Microsoft Graph
-4. Logs every event (ingest, triage, action, outcome) to Table Storage as a queryable audit trail
-5. Surfaces tickets and outcomes in a lightweight dashboard
+## What it does
+
+1. Accepts a simulated IT ticket as JSON over HTTP.
+2. Triages it with Azure OpenAI: category, urgency (P1 to P3), recommended action, confidence. Output is schema-constrained, with a code guardrail on urgency.
+3. Routes it through a rules engine that verifies the requester in Entra ID through Microsoft Graph, then runs a handler, or escalates to a human.
+4. Writes every step (received, triaged, routed or failed) to Table Storage as an audit trail.
+5. Shows volumes, outcomes, escalation reasons and per-ticket audit trails on a static dashboard.
 
 ## Architecture
 
 ```
-[Ticket Input / API]
+POST /api/tickets  (function key)
         |
-[Azure Function: Ingest]
+[Azure Function: validate + ingest] -----------> audit: received
         |
-[Azure OpenAI: Triage & Classification]
+[Azure OpenAI: triage]  strict JSON schema, urgency guardrail
+        |   content-filter hit -> escalate to a human  --> audit: triaged
         |
-[Azure Function: Action Router]
-      /        |         \
-[Graph API] [Table Storage] [Mock Resolver]
-                 |
-        [Static Web App: Dashboard]
+[Action router]  deterministic gates, never raises
+      |                         |
+[Microsoft Graph]        [Mocked resets, KB suggestion]  --> audit: routed
+ lookups, group checks
+        |
+[Table Storage: ticketevents + tickets]
+        |   export script (Azure CLI login)
+[Dashboard: static HTML]
 ```
 
 | Service | Role |
 |---|---|
-| Azure Functions (Python 3.11, Flex Consumption) | Serverless backend: ingest, triage, action routing |
-| Azure OpenAI | Ticket classification and response drafting |
-| Microsoft Entra ID + Graph API | Real identity lookups and group checks |
-| Key Vault (RBAC) | Secrets management |
-| Managed Identity | Credential-free service-to-service auth |
-| Table Storage | Ticket log and audit trail |
-| Static Web Apps | Dashboard frontend |
+| Azure Functions (Python 3.11, Flex Consumption) | Ingest, triage, routing, audit writes |
+| Azure OpenAI (`gpt-5.4-mini`, GlobalStandard) | Ticket classification with structured output |
+| Microsoft Entra ID + Graph API | Real requester verification and group checks |
+| Managed Identity | Credential-free auth to Graph, OpenAI and Table Storage |
+| Table Storage | Audit trail (`ticketevents`) and ticket summaries (`tickets`) |
+| Key Vault (RBAC) | Provisioned in Week 1 to prove the secrets pattern. No code reads secrets now |
+| Static HTML dashboard | Outcomes, escalation reasons, audit trails |
 
 ## Security design
 
-- **No stored credentials.** The Function App authenticates to Key Vault and Microsoft Graph using its system-assigned managed identity. There is no client secret to store, rotate, or leak.
-- **Least privilege.** Key Vault access is read-only (`Key Vault Secrets User`). Graph access is limited to `User.Read.All` and `GroupMember.Read.All` application permissions.
-- **RBAC over access policies** for Key Vault authorization.
-- **Cost-controlled.** Single resource group (one-command teardown) and a monthly budget alert.
+- **No stored credentials.** Every service call uses the Function App's system-assigned managed identity (locally, the Azure CLI login). There is no API key, connection string or client secret in code, config or the repo.
+- **The model suggests, code decides.** The router applies hard gates before anything runs: confidence of at least 0.7, a valid requester address, protected account names, requester exists and is enabled in Entra ID, and not a member of a privileged group. Anything else becomes a human escalation.
+- **Fail closed.** Unknown actions, content-filter hits, Graph outages and exceptions all escalate to a human.
+- **Ticket text is untrusted.** Platform content filter, prompt rules, enum-constrained output, a code guardrail on urgency, an allowlisted resource-to-group mapping, and HTML escaping on the dashboard.
+- **Destructive actions are mocked.** Password and MFA resets record intent only.
+- **Least privilege.** Graph is limited to `User.Read.All` and `GroupMember.Read.All` (application, read-only).
+- **Privacy.** The ticket description is deliberately not stored. The audit trail keeps the subject, structured results and the description length.
+- **Cost-controlled.** One resource group (one-command teardown) and a monthly budget alert.
+
+Full reasoning and trade-offs: [decisions.md](decisions.md).
+
+## Results
+
+| Check | Result |
+|---|---|
+| Router outcomes, 12-ticket set on the deployed function | 12/12 |
+| Triage (category, urgency, action where specified), same set | 11/12 (one defensible urgency judgement call, recorded in the docs) |
+| Unit tests (offline, fake clients) | 68 passing |
+| Cost | About €0.08 forecast for the month so far (27 Nov 2026) |
+
+The 12-ticket set is a smoke test, not a benchmark. The router is deterministic, so its score reflects the rules, not model quality.
 
 ## Roadmap
 
 | Week | Focus | Status |
 |---|---|---|
-| 1 | Foundation: resource group, Key Vault, Function App, Managed Identity, Graph permissions, auth-chain smoke test | Done |
-| 2 | Ticket ingest and Azure OpenAI triage (10-ticket test set, content-filter handling, guardrails) | Done |
-| 3 | Action router and Graph integration (safety rules, real Graph lookups, mocked resets, 12-ticket test set) | Done |
+| 1 | Foundation: resource group, Key Vault, Function App, managed identity, Graph permissions | Done |
+| 2 | Ticket ingest and Azure OpenAI triage (content-filter handling, guardrails) | Done |
+| 3 | Action router and Graph integration (safety rules, real lookups, mocked resets) | Done |
 | 4 | Audit trail in Table Storage, retries, failure handling | Done |
-| 5 | Dashboard | Planned |
-| 6 | Polish, documentation, cost breakdown, demo | Planned |
+| 5 | Dashboard (UI and real-data export; live hosting deliberately left open) | Done |
+| 6 | Unit tests, decisions, README, cost breakdown, architecture diagram, demo | In progress |
 
 ## Documentation
 
-- [Week 1: Foundation and Architecture](docs/week-01.md): what was built, access model, decisions, and gotchas
-- [Week 2: Ticket Ingest and Azure OpenAI Triage](docs/week-02.md): model choice, security findings, test results
-- [Week 3: Action Router and Graph Integration](docs/week-03.md): router rules, design decisions, test results
-- [Week 4: Audit Trail, Error Handling and Retries](docs/week-04.md): table schema, retry strategy, failure-path verification
+- [Design decisions](decisions.md): the choices, why, and what each one cost
+- [Week 1: Foundation and Architecture](docs/week-01.md)
+- [Week 2: Ticket Ingest and Azure OpenAI Triage](docs/week-02.md)
+- [Week 3: Action Router and Graph Integration](docs/week-03.md)
+- [Week 4: Audit Trail, Error Handling and Retries](docs/week-04.md)
+- [Week 5: Dashboard](docs/week-05.md)
+
+## Run it
+
+Requires Python 3.11, Azure Functions Core Tools, and an Azure CLI login with access to the resources.
+
+```powershell
+cd functions
+python -m venv .venv ; .\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+pytest -q                      # offline unit tests
+func start                     # needs functions/local.settings.json (git-ignored)
+
+# in another window, from the repo root: post the 12 sample tickets and compare to expected results
+cd <repo root> ; .\scripts\run-tickets.ps1
+
+# export the audit tables and open the dashboard
+cd ..\dashboard
+.\scripts\export-dashboard-data.ps1 -Days 14
+start .\index.html
+```
+
+`local.settings.json` holds the OpenAI endpoint, deployment name and storage account name. It contains no secrets, but it is kept out of git anyway.
 
 ## Repository layout
 
 ```
 azure-ai-support-agent/
 ├── README.md
-├── docs/
-│   └── week-01.md
-└── functions/          # Azure Functions app (Python)
+├── decisions.md
+├── docs/                 # one write-up per week
+├── functions/            # Azure Functions app (Python)
+│   └── tests/            # offline unit tests
+├── dashboard/            # static dashboard and data export script
+├── sample-tickets/       # 12-ticket test set with expected results
+└── scripts/              # ticket test runner
 ```
 
-Also in the repo: `sample-tickets/` (12-ticket test set) and `scripts/` (test runner). Planned additions: `decisions.md`, `architecture/`, `dashboard/`.
+## Known limits
+
+- Resets and KB suggestions are mocks. The identity checks and routing are real.
+- The requester address comes from the ticket payload and is verified against the directory. In production it would come from an authenticated channel.
+- The dashboard is a snapshot from an export, not real-time. Going live needs a paid hosting plan and a read-only API (see Week 5).
+- Audit writes are best effort and synchronous.
+- `GlobalStandard` can process requests outside the EU. Fine for synthetic tickets, not for real customer data.
 
 ## Author
 
-David Roche, IT Operations Analyst. Built as a hands-on cloud, identity, and AI-integrated IT operations project.
+David Roche, IT Operations Analyst. Built as a hands-on cloud, identity and AI-integrated IT operations project.
