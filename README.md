@@ -63,7 +63,7 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 | 3 | Action router and Graph integration (safety rules, real lookups, mocked resets) | Done |
 | 4 | Audit trail in Table Storage, retries, failure handling | Done |
 | 5 | Dashboard (UI and real-data export; live hosting deliberately left open) | Done |
-| 6 | Unit tests, decisions, README, cost breakdown, architecture diagram (done); demo (to do) | In progress |
+| 6 | Unit tests, decisions, README, cost breakdown, architecture diagram, demo walkthrough (written, not yet run end to end) | In progress |
 
 ## Documentation
 
@@ -74,6 +74,7 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 - [Week 4: Audit Trail, Error Handling and Retries](docs/week-04.md)
 - [Week 5: Dashboard](docs/week-05.md)
 - [Cost breakdown](docs/cost-breakdown.md): what it cost, why, and an estimate at 100 and 1,000 tickets a day
+- [Demo walkthrough](docs/demo.md): seven scenes you can run or read, from a routine request to a blocked injection
 
 ## Run it
 
