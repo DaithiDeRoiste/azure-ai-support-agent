@@ -3,3 +3,4 @@ azure-identity
 azure-data-tables
 requests
 openai
+PyJWT[crypto]
