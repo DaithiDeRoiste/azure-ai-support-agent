@@ -122,6 +122,10 @@ azure-ai-support-agent/
 └── scripts/              # test runner, deployment and setup helpers (PowerShell, one Python smoke test)
 ```
 
+## How I built this
+
+I built this with Claude as a pair-programming and teaching partner, which is also how my day job works. I set the design questions, ran every command and live test myself, and made the calls: which model to keep, where the safety gates sit, what to refuse. Claude drafted code and docs that I reviewed, tested and sometimes rejected. The failures along the way (a leaked key that I rotated, a cleanup script that `-WhatIf` caught before it did harm) are written up in [docs/week-07.md](docs/week-07.md). The goal was to learn Azure, identity and AI-integrated IT operations by building something real, and to show that I can use AI tools critically.
+
 ## Known limits
 
 - Password resets and KB suggestions are mocks. The identity checks, routing and the Okta MFA reset (after approval) are real.
