@@ -4,7 +4,7 @@ A scaled-down, architecturally real version of an AI-driven IT support platform,
 
 The design question this project answers: **how do you let a model act on identity systems without letting it make the security decisions?** The model suggests, and deterministic code decides.
 
-> **Status:** All six weeks are done and verified. Remaining work is optional (see [decisions.md](decisions.md), "What I would change at scale").
+> **Status:** The six-week build and two extensions (a real Okta MFA reset behind human approval, and approver identity proven by an Entra token) are done and verified live. Remaining work is optional (see [decisions.md](decisions.md), "What I would change at scale").
 
 ## What it does
 
@@ -27,16 +27,18 @@ The boundary to notice is the dotted one: the model's output is untrusted, and e
 | Microsoft Entra ID + Graph API | Real requester verification and group checks |
 | Managed Identity | Credential-free auth to Graph, OpenAI and Table Storage |
 | Table Storage | Audit trail (`ticketevents`) and ticket summaries (`tickets`) |
-| Key Vault (RBAC) | Provisioned in Week 1 to prove the secrets pattern. No code reads secrets now |
+| Key Vault (RBAC) | Holds the one external credential, the Okta service app's private key. The Function reads it through a Key Vault reference, never in code |
+| Okta (OAuth service app) | The real MFA reset, with an admin role scoped to one group |
+| Entra app registration | Exposes the approver API: the `Approvals.Decide` scope and the `Approver` app role |
 | Static HTML dashboard | Outcomes, escalation reasons, audit trails |
 
 ## Security design
 
-- **No stored credentials.** Every service call uses the Function App's system-assigned managed identity (locally, the Azure CLI login). There is no API key, connection string or client secret in code, config or the repo.
+- **No credentials in code, config or the repo.** Azure calls use the Function App's system-assigned managed identity (locally, the Azure CLI login). The one external credential, the Okta service app's private key, lives only in Key Vault and reaches the Function through a Key Vault reference.
 - **The model suggests, code decides.** The router applies hard gates before anything runs: confidence of at least 0.7, a valid requester address, protected account names, requester exists and is enabled in Entra ID, and not a member of a privileged group. Anything else becomes a human escalation.
 - **Fail closed.** Unknown actions, content-filter hits, Graph outages and exceptions all escalate to a human.
 - **Ticket text is untrusted.** Platform content filter, prompt rules, enum-constrained output, a code guardrail on urgency, an allowlisted resource-to-group mapping, and HTML escaping on the dashboard.
-- **Destructive actions need a human.** The MFA reset is real, in Okta, but only after a different person approves a single-use, expiring request and every gate is re-checked. Password resets are still mocked. A kill switch reverts to mocks instantly.
+- **Destructive actions need a human.** The MFA reset is real, in Okta, but only after a different person approves a single-use, expiring request and every gate is re-checked. The approver proves who they are with an Entra token and an `Approver` role, and cannot be the requester (checked by directory object ID). Password resets are still mocked. A kill switch reverts to mocks instantly.
 - **Least privilege.** Graph is limited to `User.Read.All` and `GroupMember.Read.All` (application, read-only). Okta access is an OAuth service app whose admin role is scoped to one group, so Okta refuses anyone else.
 - **Privacy.** The ticket description is deliberately not stored. The audit trail keeps the subject, structured results and the description length.
 - **Cost-controlled.** One resource group (one-command teardown), a capped model deployment (10K tokens/minute) and a monthly budget alert.
@@ -50,7 +52,7 @@ Full reasoning and trade-offs: [decisions.md](decisions.md).
 | Router outcomes, 12-ticket set on the deployed function | 12/12 |
 | Triage (category, urgency, action where specified), same set | 11/12 (one defensible urgency judgement call, recorded in the docs) |
 | Unit tests (offline, fake clients) | 207 passing |
-| Real Okta MFA reset, end to end in the cloud | Request, self-approval refused (403), approval executed, replay refused (409), denial. The reset is confirmed in the Okta System Log |
+| Real Okta MFA reset, end to end in the cloud | Request, self-approval refused (403), approval executed, replay refused (409), denial. The reset is confirmed in the Okta System Log. Since Week 8 the approver is read from a validated Entra token, and a call with only the function key is refused (401) |
 | Cost | About €0.08 forecast for the month so far (27 Nov 2026) |
 
 The 12-ticket set is a smoke test, not a benchmark. The router is deterministic, so its score reflects the rules, not model quality.
@@ -104,6 +106,8 @@ start .\index.html
 
 `local.settings.json` holds the OpenAI endpoint, deployment name and storage account name. It contains no secrets, but it is kept out of git anyway.
 
+To run it against your own Azure and Okta tenants you will need to change the resource names in `scripts/_cloud.ps1` and the sample tickets, then run `scripts\set-okta-reset.ps1` (Okta settings and kill switch) and `scripts\setup-approver-auth.ps1` (approver app registration). The lab accounts in the sample data are throwaway and will not exist in your tenant.
+
 ## Repository layout
 
 ```
@@ -115,7 +119,7 @@ azure-ai-support-agent/
 │   └── tests/            # offline unit tests
 ├── dashboard/            # static dashboard and data export script
 ├── sample-tickets/       # 12-ticket test set with expected results
-└── scripts/              # ticket test runner
+└── scripts/              # test runner, deployment and setup helpers (PowerShell, one Python smoke test)
 ```
 
 ## Known limits

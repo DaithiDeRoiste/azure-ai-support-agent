@@ -41,8 +41,9 @@ Failures return 401 (not authenticated), 403 (authenticated but not allowed), or
 
 ```powershell
 # 1. Preview, then create the app registration and switch the Function App over
-.\scripts\setup-approver-auth.ps1 -ApproverUpn <your Entra admin UPN> -WhatIf
-.\scripts\setup-approver-auth.ps1 -ApproverUpn <your Entra admin UPN>
+#    (the Approver role goes to the user you are signed in to az as; add -ApproverUpn to pick someone else)
+.\scripts\setup-approver-auth.ps1 -WhatIf
+.\scripts\setup-approver-auth.ps1
 
 # 2. Deploy the new code, then a ticket and a decision
 func azure functionapp publish func-aisupport-ezlyci
