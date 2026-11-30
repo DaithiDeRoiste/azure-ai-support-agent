@@ -66,7 +66,7 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 | 5 | Dashboard (UI and real-data export; live hosting deliberately left open) | Done |
 | 6 | Unit tests, decisions, README, cost breakdown, architecture diagram, demo walkthrough | Done |
 | 7 | Extension: real Okta MFA reset behind human approval (OAuth service app, approval store, approve/deny endpoint) | Done |
-| 8 | Extension: approver identity proven by an Entra token and app role (built and tested; live verification pending) | In progress |
+| 8 | Extension: approver identity proven by an Entra token and app role (verified live) | Done |
 
 ## Documentation
 

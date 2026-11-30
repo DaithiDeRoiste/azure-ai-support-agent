@@ -50,18 +50,18 @@ func azure functionapp publish func-aisupport-ezlyci
 .\scripts\decide-approval.ps1 -TicketId <id> -Decision approve
 ```
 
-## Verification still to do live
+## Verification (live, 30 Nov 2026, ticket `entra-demo-1`)
 
-- [ ] A decision with no token returns 401 `missing_token` and nothing changes in Okta.
-- [ ] A signed-in user without the `Approver` role cannot obtain a token, or gets 403 `not_an_approver`.
-- [ ] An approver with the role approves: 200 `executed`, and the Okta System Log shows the reset.
-- [ ] The `approved` audit event contains the approver's object ID.
-- [ ] Replaying the same decision returns 409.
+- [x] A decision with only the function key and no token returns 401 `missing_token`, and the ticket stays `pending_approval`.
+- [ ] A signed-in user without the `Approver` role cannot obtain a token, or gets 403 `not_an_approver`. *(Not tried live: only one account is assigned. Covered by unit tests.)*
+- [x] An approver with the role approves: 200 `executed`, with the approver taken from the token (`davidmichaelroche@gmail.com`, a guest account in the lab tenant). *(Okta System Log not re-checked for this run.)*
+- [x] The `101_approved` audit event contains the approver's object ID alongside the name.
+- [x] Replaying the same decision returns 409 `already_decided`.
 
 ## Known limits
 
 - A token is valid for about an hour. Conditional Access (compliant device, MFA) on the API would narrow that window.
-- The approver must have an Entra account in this tenant. Guests and personal Microsoft accounts are not supported, because the issuer and tenant checks refuse them.
+- The approver must have an account in this tenant. A guest (here a personal Microsoft account invited into the lab tenant) works because its token is issued for the tenant; a token from any other tenant is refused by the issuer and tenant checks.
 - Approvers still find pending requests by polling; there is no Teams or email notification.
 
 ## Getting the repo ready to be public
