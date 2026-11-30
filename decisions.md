@@ -106,16 +106,28 @@ Triage can only ask for an MFA reset. The router verifies the account (Entra gat
 - The reset is never retried. If the process dies between approval and execution the row stays `approved` and nothing runs again.
 Only `approval_flow.py` can call `reset_factors`; the router cannot (a test spy fails if it ever does).
 **Trade-off.** A request that is approved but blocked or failed is final, so the user needs a new ticket. That is deliberate: a human re-approves a fresh situation instead of the system retrying an old one.
-**Limit.** In v1 the approver's name comes from the request body and the function key authorises the call, so it is trusted rather than proven. The next step is to validate an Entra token and require an approver role.
+**Limit (fixed in decision 16).** In v1 the approver's name came from the request body and the function key authorised the call, so it was trusted rather than proven.
 
 ## 15. Rollout: a kill switch, and approvals fail closed (Week 7)
 
 `OKTA_RESET_ENABLED` defaults to off, which keeps the old mocked behaviour. One setting (`scripts\set-okta-reset.ps1 -Enabled false`) reverts the real flow instantly. Unlike audit writes (decision 9), approval writes are **not** best effort: if a request cannot be recorded, the ticket escalates to a human instead of being silently lost.
 
+## 16. The approver is proven by an Entra token, not typed (Week 8)
+
+The approve/deny endpoint now needs `Authorization: Bearer <Entra access token>` as well as the function key. `entra_auth.py` checks the signature against Microsoft's published keys for our tenant (RS256 only, never the algorithm named in the token), expiry and not-before, audience, issuer and tenant, that it is a signed-in person (an app-only token is refused), and that the `roles` claim holds `Approver`. The approver's name and object ID come from the token. A name in the request body is ignored.
+
+- **Assignment is required.** The app registration only issues tokens to users assigned the `Approver` role, so a normal tenant user cannot even get one.
+- **Self-approval is checked by directory object ID, before the approval is claimed.** The requester is looked up in Entra and compared with the token's `oid`, so an alias or different spelling of the same account cannot approve its own request, and a refused attempt does not use up the single-use approval.
+- **Everything fails closed.** Missing or unset configuration returns 503, not "anyone may approve". An unknown `APPROVER_AUTH` value returns 503. The old behaviour is still available but only by setting `APPROVER_AUTH=body` explicitly.
+- **Audit trail.** The `approved` event records the verified object ID as well as the name.
+- **Nothing secret is added.** There is no client secret or key: the CLI is pre-authorised for the scope and users sign in as themselves.
+
+**Trade-off.** Approving now needs an Entra sign-in with the right role, which is the point, but it ties the approver flow to Entra. A different identity provider would need a different validator. Tokens last about an hour, so a stolen one is usable until it expires; a token-binding or Conditional Access requirement on the API would narrow that.
+
 ## What I would change at scale
 
 - Take the requester identity from an authenticated channel, not the payload (`requester_email` is spoofable today).
-- Prove the approver's identity (Entra token and an approver role) instead of trusting the name in the request, and notify approvers (Teams or email) instead of polling.
+- Notify approvers (Teams or email) instead of polling, and require Conditional Access (compliant device, MFA) on the approver API.
 - Real password reset, and Entra authentication-methods resets, through the same approval path.
 - Narrow the Okta role to a custom one that can only reset authenticators, and enable DPoP.
 - Queue audit writes, and decide whether audit is compliance-grade (blocking) or best effort.

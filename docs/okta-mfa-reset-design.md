@@ -45,5 +45,5 @@ A token inherits the privileges of the admin who creates it, and the scoped Help
 6. Cloud test end to end with alice.fed, then document and update the dashboard (new outcome `pending_approval`).
 
 ## Known limits to document
-- v1 approver identity comes from a function key plus a name in the request. v2: validate an Entra token and require an approver role.
+- Approver identity: v1 used a function key plus a name in the request. Week 8 replaced the name with a validated Entra token and the `Approver` app role (decision 16, `docs/week-08.md`).
 - A reset removes factors only. The user must re-enrol Okta Verify at next sign-in, so the runbook must say how that is handled safely.

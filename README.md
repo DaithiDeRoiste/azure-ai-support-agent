@@ -49,7 +49,7 @@ Full reasoning and trade-offs: [decisions.md](decisions.md).
 |---|---|
 | Router outcomes, 12-ticket set on the deployed function | 12/12 |
 | Triage (category, urgency, action where specified), same set | 11/12 (one defensible urgency judgement call, recorded in the docs) |
-| Unit tests (offline, fake clients) | 165 passing |
+| Unit tests (offline, fake clients) | 207 passing |
 | Real Okta MFA reset, end to end in the cloud | Request, self-approval refused (403), approval executed, replay refused (409), denial. The reset is confirmed in the Okta System Log |
 | Cost | About €0.08 forecast for the month so far (27 Nov 2026) |
 
@@ -66,6 +66,7 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 | 5 | Dashboard (UI and real-data export; live hosting deliberately left open) | Done |
 | 6 | Unit tests, decisions, README, cost breakdown, architecture diagram, demo walkthrough | Done |
 | 7 | Extension: real Okta MFA reset behind human approval (OAuth service app, approval store, approve/deny endpoint) | Done |
+| 8 | Extension: approver identity proven by an Entra token and app role (built and tested; live verification pending) | In progress |
 
 ## Documentation
 
@@ -76,6 +77,7 @@ The 12-ticket set is a smoke test, not a benchmark. The router is deterministic,
 - [Week 4: Audit Trail, Error Handling and Retries](docs/week-04.md)
 - [Week 5: Dashboard](docs/week-05.md)
 - [Week 7: A real MFA reset behind human approval](docs/week-07.md)
+- [Week 8: Prove who the approver is](docs/week-08.md)
 - [Model comparison: gpt-5.4-mini vs nano](docs/model-comparison.md): measured accuracy, latency and cost
 - [Cost breakdown](docs/cost-breakdown.md): what it cost, why, and an estimate at 100 and 1,000 tickets a day
 - [Demo walkthrough](docs/demo.md): seven scenes you can run or read, from a routine request to a blocked injection
@@ -119,7 +121,7 @@ azure-ai-support-agent/
 ## Known limits
 
 - Password resets and KB suggestions are mocks. The identity checks, routing and the Okta MFA reset (after approval) are real.
-- The approver's name is trusted from the request (the function key authorises the call). Production would validate an Entra token and an approver role.
+- The approver is identified by a validated Entra token with an `Approver` app role, not by a name in the request (decision 16). The function key is still required as a second layer. A deployment that wants no human sign-in dependency would need a different approval design.
 - The requester address comes from the ticket payload and is verified against the directory. In production it would come from an authenticated channel.
 - The dashboard is a snapshot from an export, not real-time. Going live needs a paid hosting plan and a read-only API (see Week 5).
 - Audit writes are best effort and synchronous.

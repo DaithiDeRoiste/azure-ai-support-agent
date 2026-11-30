@@ -1,21 +1,33 @@
 """Okta OAuth smoke test (read-only). Never prints tokens or keys.
 
-Run from the repo root with `az login` done:
+Run from the repo root with `az login` done, after setting (not committed anywhere):
+    $env:OKTA_ORG_URL = "https://<your-org>.okta.com"
+    $env:OKTA_CLIENT_ID = "<the service app's client id>"
+    $env:OKTA_IN_SCOPE_USER = "<a user in the AI-Agent-Resettable group>"
+    $env:OKTA_OUT_OF_SCOPE_USER = "<a user outside that group>"
     python scripts\\okta_smoke_test.py
 
 Proves: (1) private_key_jwt client authentication works, (2) the app can read an
 in-scope user, (3) the app cannot read an out-of-scope user (role scoping).
 """
-import json, subprocess, sys, time, uuid
+import json, os, subprocess, sys, time, uuid
 
 import jwt        # pip install "pyjwt[crypto]"
 import requests
 
-ORG = "https://integrator-9165388.okta.com"
-CLIENT_ID = "0oa1aco3m9n92eb7V698"
+
+def _need(name):
+    value = os.environ.get(name, "").strip()
+    if not value:
+        sys.exit(f"Set {name} first (see the top of this file).")
+    return value
+
+
+ORG = _need("OKTA_ORG_URL").rstrip("/")
+CLIENT_ID = _need("OKTA_CLIENT_ID")
 SCOPES = "okta.users.read okta.users.manage"
-IN_SCOPE = "alice.fed@davidhomelab.online"
-OUT_OF_SCOPE = "dave.test@davidhomelab.online"
+IN_SCOPE = _need("OKTA_IN_SCOPE_USER")
+OUT_OF_SCOPE = _need("OKTA_OUT_OF_SCOPE_USER")
 VAULT, SECRET = "kv-aisupport-mzexo", "okta-private-jwk"
 
 

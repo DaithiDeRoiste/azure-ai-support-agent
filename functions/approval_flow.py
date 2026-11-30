@@ -46,7 +46,21 @@ def _recheck(row):
     return None
 
 
-def process_decision(ticket_id, approver, decision):
+def _is_requester(ticket_id, approver_oid):
+    """True if the verified approver is the same Entra user as the requester.
+
+    The approvals table compares names; this compares directory object IDs, so an alias or
+    differently written address cannot be used to approve your own request. Runs BEFORE the
+    approval is claimed, so a refused self-approval does not use up the single-use approval.
+    """
+    row = approvals.get(ticket_id)
+    if row is None:
+        return False  # decide() will answer not_found
+    user = graph.get_user(row["requester"])
+    return bool(user) and str(user.get("id", "")).lower() == approver_oid
+
+
+def process_decision(ticket_id, approver, decision, approver_oid=None):
     if decision not in ("approve", "deny"):
         return 400, {"error": "decision must be 'approve' or 'deny'"}
     approver = (approver or "").strip() if isinstance(approver, str) else ""
@@ -55,6 +69,16 @@ def process_decision(ticket_id, approver, decision):
 
     approve = decision == "approve"
     audit = AuditTrail(ticket_id, start=AUDIT_START)
+
+    if approver_oid:
+        try:
+            same_person = _is_requester(ticket_id, approver_oid)
+        except Exception:
+            logging.exception("Could not compare approver and requester for ticket %s", ticket_id)
+            return 503, {"error": "approver_check_unavailable"}
+        if same_person:
+            audit.event("approval_refused", {"approver": approver, "code": "self_approval"})
+            return 403, {"error": "self_approval", "message": "The requester cannot approve their own request"}
 
     try:
         row = approvals.decide(ticket_id, approver, approve)
@@ -86,7 +110,7 @@ def process_decision(ticket_id, approver, decision):
                               "reason": f"MFA reset denied by {approver}, needs a human"})
         return 200, {"ticket_id": ticket_id, "status": "denied", "approver": approver}
 
-    audit.event("approved", {"approver": approver})
+    audit.event("approved", {"approver": approver, **({"approver_oid": approver_oid} if approver_oid else {})})
     return _execute(ticket_id, row, approver, audit)
 
 

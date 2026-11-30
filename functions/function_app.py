@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import re
 import time
 import uuid
@@ -8,6 +9,7 @@ from datetime import datetime, timezone
 import azure.functions as func
 
 import approval_flow
+import entra_auth
 from action_router import route_action
 from audit import AuditTrail
 from triage import triage_ticket
@@ -112,10 +114,28 @@ def ingest_ticket(req: func.HttpRequest) -> func.HttpResponse:
 
 @app.route(route="approvals/{ticket_id}/decision", methods=["POST"])
 def decide_approval(req: func.HttpRequest) -> func.HttpResponse:
-    """Approve or deny a pending MFA reset. Function-key protected; v1 trusts the approver name."""
+    """Approve or deny a pending MFA reset.
+
+    Function-key protected AND, by default, the approver proves who they are with an Entra ID
+    access token (APPROVER_AUTH=entra). APPROVER_AUTH=body is the old lab mode that trusts the
+    name in the request body; it must be set explicitly, and anything else fails closed.
+    """
     ticket_id = req.route_params.get("ticket_id", "")
     if not TICKET_ID_RE.match(ticket_id):
         return _json({"error": "Invalid ticket id"}, 400)
+
+    mode = os.environ.get("APPROVER_AUTH", "entra").strip().lower()
+    approver, approver_oid = None, None
+    if mode == "entra":
+        try:
+            who = entra_auth.verify(req.headers.get("Authorization"))
+        except entra_auth.AuthError as e:
+            logging.warning("Approval auth refused for ticket %s: %s", ticket_id, e.code)
+            return _json({"error": e.code}, e.status)
+        approver, approver_oid = who.upn, who.oid
+    elif mode != "body":
+        return _json({"error": "approver_auth_not_configured"}, 503)
+
     try:
         payload = req.get_json()
     except ValueError:
@@ -123,5 +143,8 @@ def decide_approval(req: func.HttpRequest) -> func.HttpResponse:
     if not isinstance(payload, dict):
         return _json({"error": "Body must be a JSON object"}, 400)
 
-    status, body = approval_flow.process_decision(ticket_id, payload.get("approver"), payload.get("decision"))
+    if mode == "body":
+        approver = payload.get("approver")
+    # In entra mode a name in the body is ignored: identity comes only from the verified token.
+    status, body = approval_flow.process_decision(ticket_id, approver, payload.get("decision"), approver_oid)
     return _json(body, status)

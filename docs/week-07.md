@@ -61,7 +61,7 @@ Tests: 165 offline (was 68). Mutation checks: every deliberate break of the new 
 - [x] Okta's System Log shows no reset event for the denied ticket (`okta-demo-2`) *(confirmed 27 Nov 2026)*.
 - [x] In Okta, the app's Public keys list holds only the current key (`BSlKIkOv...`) and `svc-ai-agent` is deactivated *(confirmed 27 Nov 2026)*.
 - [x] Key Vault: the two junk versions of `okta-private-jwk` (from the failed clipboard attempts, not keys) are disabled, and the Week 1 `smoke-test` secret is soft-deleted, using `scripts/cleanup-keyvault.ps1` *(27 Nov 2026; the smoke test still passes with the surviving key)*.
-- [ ] Approver identity: validate an Entra token and an approver role instead of trusting the name in the body.
+- [x] Approver identity: validate an Entra token and an approver role instead of trusting the name in the body *(built in Week 8, see `docs/week-08.md`)*.
 - [ ] Expiry is covered by unit tests only (four hours is too long to wait live).
 - [ ] The reset removes factors only. The runbook must say how the user re-enrols safely (for example in person or on a verified call).
 - [ ] Narrow the Okta role to a custom one that can only reset authenticators; enable DPoP.

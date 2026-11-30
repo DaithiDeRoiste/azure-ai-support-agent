@@ -23,6 +23,7 @@ class Okta:
 
 @pytest.fixture
 def env(monkeypatch, fake_audit, fake_graph):
+    monkeypatch.setenv("APPROVER_AUTH", "body")  # the legacy lab mode; Entra mode is tested below
     fake_graph.users[REQUESTER] = make_user("u1", upn=REQUESTER)
     fake_graph.groups["u1"] = ["Everyone"]
     Okta.user = {"id": "00uA", "status": "ACTIVE", "login": REQUESTER}
@@ -246,12 +247,13 @@ def test_dashboard_summary_failure_does_not_undo_a_reset(env, monkeypatch):
 
 # ---- HTTP route ------------------------------------------------------------------------------
 
-def call(ticket_id, body=None, raw=None):
+def call(ticket_id, body=None, raw=None, headers=None):
     handler = function_app.decide_approval
     handler = getattr(handler, "get_user_function", lambda: handler)()
     data = raw if raw is not None else json.dumps(body).encode()
     req = func.HttpRequest(method="POST", url=f"/api/approvals/{ticket_id}/decision", body=data,
-                           headers={"Content-Type": "application/json"}, route_params={"ticket_id": ticket_id})
+                           headers={"Content-Type": "application/json", **(headers or {})},
+                           route_params={"ticket_id": ticket_id})
     resp = handler(req)
     return resp.status_code, json.loads(resp.get_body())
 
@@ -272,3 +274,108 @@ def test_route_rejects_bad_bodies(env):
     assert call("T-1", raw=b'["list"]')[0] == 400
     assert call("T-1", {"decision": "approve"})[0] == 400  # no approver
     assert Okta.resets == []
+
+
+# ---- Entra token mode (the default) ---------------------------------------------------------
+
+@pytest.fixture
+def entra(env, monkeypatch, fake_graph):
+    import entra_auth
+    from tokens import CLIENT, KEY, TENANT
+
+    monkeypatch.delenv("APPROVER_AUTH", raising=False)  # unset means entra
+    monkeypatch.setenv("ENTRA_TENANT_ID", TENANT)
+    monkeypatch.setenv("APPROVER_API_CLIENT_ID", CLIENT)
+    monkeypatch.setattr(entra_auth, "_signing_key", lambda tenant, token: KEY.public_key())
+    return env
+
+
+def auth(**overrides):
+    from tokens import bearer
+    return {"Authorization": bearer(**overrides)}
+
+
+def still_pending(env):
+    return row(env)["status"] == "pending"
+
+
+def test_token_identity_is_used_and_a_name_in_the_body_is_ignored(entra):
+    status, body = call("T-1", {"approver": "someone.else@fixify.test", "decision": "approve"}, headers=auth())
+    assert status == 200 and body["status"] == "executed" and body["approver"] == "bob@fixify.test"
+    assert row(entra)["approver"] == "bob@fixify.test"
+    assert Okta.resets == ["00uA"]
+    from tokens import OID
+    approved = [r for r in entra.rows("ticketevents") if r["RowKey"] == "101_approved"][0]
+    assert OID in json.dumps(approved)  # the audit trail records the verified object id
+
+
+def test_a_name_with_no_token_is_refused_in_entra_mode(entra):
+    status, body = call("T-1", {"approver": "bob@fixify.test", "decision": "approve"})
+    assert status == 401 and body == {"error": "missing_token"}
+    assert Okta.resets == [] and still_pending(entra)
+
+
+def test_user_without_the_approver_role_is_refused(entra):
+    status, body = call("T-1", {"decision": "approve"}, headers=auth(roles=[]))
+    assert status == 403 and body["error"] == "not_an_approver"
+    assert Okta.resets == [] and still_pending(entra)
+
+
+def test_expired_and_forged_tokens_are_refused(entra):
+    import time
+    from tokens import OTHER_KEY, make_token
+    assert call("T-1", {"decision": "approve"}, headers=auth(exp=int(time.time()) - 600))[0] == 401
+    forged = {"Authorization": "Bearer " + make_token(key=OTHER_KEY)}
+    assert call("T-1", {"decision": "approve"}, headers=forged)[0] == 401
+    assert Okta.resets == [] and still_pending(entra)
+
+
+def test_deny_with_a_token_records_the_token_identity(entra):
+    status, body = call("T-1", {"decision": "deny"}, headers=auth())
+    assert status == 200 and body["status"] == "denied" and body["approver"] == "bob@fixify.test"
+    assert Okta.resets == []
+
+
+def test_requester_cannot_approve_under_a_different_name(entra, fake_graph):
+    """Same directory account, different spelling: caught by object id, and the approval is not used up."""
+    from tokens import OID
+    fake_graph.users[REQUESTER] = make_user(OID, upn=REQUESTER)
+    status, body = call("T-1", {"decision": "approve"}, headers=auth(preferred_username="alias.of.a@contoso.com"))
+    assert status == 403 and body["error"] == "self_approval"
+    assert Okta.resets == [] and still_pending(entra)
+    assert events(entra) == ["101_approval_refused"]
+
+    # a different person can still approve afterwards, because the refusal did not consume it
+    fake_graph.users[REQUESTER] = make_user("u1", upn=REQUESTER)
+    status, body = call("T-1", {"decision": "approve"}, headers=auth())
+    assert status == 200 and body["status"] == "executed"
+
+
+def test_if_the_directory_cannot_be_checked_nothing_happens(entra, fake_graph):
+    fake_graph.error = RuntimeError("graph down")
+    status, body = call("T-1", {"decision": "approve"}, headers=auth())
+    assert status == 503 and body == {"error": "approver_check_unavailable"}
+    assert Okta.resets == [] and still_pending(entra)
+
+
+def test_unconfigured_entra_mode_fails_closed(entra, monkeypatch):
+    monkeypatch.delenv("ENTRA_TENANT_ID")
+    status, body = call("T-1", {"decision": "approve"}, headers=auth())
+    assert status == 503 and body["error"] == "approver_auth_not_configured"
+    assert Okta.resets == [] and still_pending(entra)
+
+
+def test_unknown_auth_mode_fails_closed(entra, monkeypatch):
+    monkeypatch.setenv("APPROVER_AUTH", "none")
+    status, body = call("T-1", {"approver": "bob@fixify.test", "decision": "approve"}, headers=auth())
+    assert status == 503 and body["error"] == "approver_auth_not_configured"
+    assert Okta.resets == [] and still_pending(entra)
+
+
+def test_token_is_never_logged(entra, caplog):
+    import logging
+    headers = auth(roles=[])
+    token = headers["Authorization"].split(" ")[1]
+    with caplog.at_level(logging.DEBUG):
+        call("T-1", {"decision": "approve"}, headers=headers)
+    assert token not in caplog.text

@@ -55,13 +55,16 @@ A user lost Okta Verify after a phone upgrade.
 **Say:** the model only asked for a reset. The router checked Entra and Okta and recorded a pending approval that expires in four hours. Now show the three outcomes:
 
 ```powershell
-# the requester cannot approve their own request: HTTP 403 self_approval
-.\scripts\decide-approval.ps1 -TicketId demo-okta-1 -Approver alice.fed@davidhomelab.online -Decision approve
-# a different person approves: executed, and the Okta System Log shows the reset
-.\scripts\decide-approval.ps1 -TicketId demo-okta-1 -Approver david -Decision approve
+# no token at all is refused: HTTP 401 missing_token (calls the API directly with only the function key)
+# a signed-in user WITHOUT the Approver role is refused: HTTP 403 not_an_approver
+# the approver signs in as themselves (az login) and the token carries who they are:
+.\scripts\decide-approval.ps1 -TicketId demo-okta-1 -Decision approve
+# executed, and the Okta System Log shows the reset
 # approving again is refused: HTTP 409 already_decided
-.\scripts\decide-approval.ps1 -TicketId demo-okta-1 -Approver david -Decision approve
+.\scripts\decide-approval.ps1 -TicketId demo-okta-1 -Decision approve
 ```
+
+The requester cannot approve their own request: that is refused by directory object ID before the approval is used up (covered by tests; to show it live, `az login` as the requester's Entra account, which would also need the Approver role).
 
 **Say:** the gates run again at approval time, the reset happens at most once, and the service app can only touch users in one Okta group. The password reset is still a mock and shows as "Completed (mock)"; the kill switch (`set-okta-reset.ps1 -Enabled false`) turns the real path back into a mock instantly.
 
@@ -133,5 +136,5 @@ Run Scenes 1 and 3 back to back. Same pipeline, same model, two different outcom
 |---|---|
 | Why not let the model call the tools directly? | [decisions.md](../decisions.md), decisions 2 and 3 |
 | What stops prompt injection? | Decision 7: six layers, and the Week 2 write-up |
-| How do you know the safety rules work? | 165 offline tests, checked by deliberately breaking the code (decision 12) |
+| How do you know the safety rules work? | 207 offline tests, checked by deliberately breaking the code (decision 12) |
 | What would you change for production? | The "what I would change at scale" list in decisions.md |
