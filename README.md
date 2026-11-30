@@ -131,6 +131,10 @@ azure-ai-support-agent/
 - Audit writes are best effort and synchronous.
 - `GlobalStandard` can process requests outside the EU. Fine for synthetic tickets, not for real customer data.
 
+## License
+
+MIT, see [LICENSE](LICENSE). The sample data and lab accounts are synthetic.
+
 ## Author
 
 David Roche, IT Operations Analyst. Built as a hands-on cloud, identity and AI-integrated IT operations project.
