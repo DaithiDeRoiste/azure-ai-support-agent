@@ -6,12 +6,14 @@
   consent prompt, requires assignment (only assigned users can get a token), assigns the Approver role
   to -ApproverUpn, and sets ENTRA_TENANT_ID, APPROVER_API_CLIENT_ID and APPROVER_AUTH=entra on the app.
   Nothing secret is created: there is no client secret and no key. Safe to re-run.
-.EXAMPLE   .\scripts\setup-approver-auth.ps1 -ApproverUpn admin@yourtenant.onmicrosoft.com -WhatIf
-.EXAMPLE   .\scripts\setup-approver-auth.ps1 -ApproverUpn admin@yourtenant.onmicrosoft.com
+  Without -ApproverUpn the role goes to the user you are signed in to az as (guests included).
+.EXAMPLE   .\scripts\setup-approver-auth.ps1 -WhatIf
+.EXAMPLE   .\scripts\setup-approver-auth.ps1
+.EXAMPLE   .\scripts\setup-approver-auth.ps1 -ApproverUpn someone@yourtenant.onmicrosoft.com
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [Parameter(Mandatory)][string]$ApproverUpn,
+    [string]$ApproverUpn,
     [string]$DisplayName = "AI Support Approver API"
 )
 . (Join-Path $PSScriptRoot "_cloud.ps1")
@@ -93,7 +95,8 @@ if ($sp -and -not $sp.appRoleAssignmentRequired) {
 
 # 3. Give the approver the role ------------------------------------------------------------
 if ($sp) {
-    $user = Invoke-Graph GET "/users/$([uri]::EscapeDataString($ApproverUpn))?`$select=id,userPrincipalName"
+    if ($ApproverUpn) { $user = Invoke-Graph GET "/users/$([uri]::EscapeDataString($ApproverUpn))?`$select=id,userPrincipalName" }
+    else { $user = Invoke-Graph GET "/me?`$select=id,userPrincipalName" }
     $existing = (Invoke-Graph GET "/users/$($user.id)/appRoleAssignments").value |
         Where-Object { $_.resourceId -eq $sp.id -and $_.appRoleId -eq $roleId }
     if ($existing) { "$($user.userPrincipalName) already has the Approver role." }
@@ -103,7 +106,7 @@ if ($sp) {
             "Assigned the Approver role to $($user.userPrincipalName)."
         }
         catch {
-            Write-Warning "Could not assign the role from the CLI. In the portal: Entra ID > Enterprise applications > $DisplayName > Users and groups > Add user/group > $ApproverUpn > role Approver."
+            Write-Warning "Could not assign the role from the CLI. In the portal: Entra ID > Enterprise applications > $DisplayName > Users and groups > Add user/group > $($user.userPrincipalName) > role Approver."
         }
     }
 }
